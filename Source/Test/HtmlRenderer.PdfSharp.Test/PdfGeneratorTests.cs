@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using PdfSharp;
 using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 using TheArtOfDev.HtmlRenderer.Core.Entities;
 using TheArtOfDev.HtmlRenderer.Demo.Common;
 using TheArtOfDev.HtmlRenderer.PdfSharp;
@@ -138,6 +139,112 @@ public sealed class PdfGeneratorTests
         var pdf = stream.ToArray();
         Assert.IsGreaterThan(4, pdf.Length);
         Assert.AreEqual("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+    }
+
+    [TestMethod]
+    public async Task GeneratePdf_MarginsExceedPageSize_ThrowsArgumentExceptionWithSizes()
+    {
+        // Arrange
+        var config = new PdfGenerateConfig
+        {
+            PageSize = PageSize.A4
+        };
+        config.SetMargins(400);
+
+        // Act
+        var ex = await Assert.ThrowsExactlyAsync<ArgumentException>(
+            () => PdfGenerator.GeneratePdfAsync("<p>text</p>", config));
+
+        // Assert
+        StringAssert.Contains(ex.Message, "negative page area");
+        StringAssert.Contains(ex.Message, "page size");
+        StringAssert.Contains(ex.Message, "margins left 400");
+        Assert.AreEqual("config", ex.ParamName);
+    }
+
+    [TestMethod]
+    public async Task GeneratePdf_MarginsExceedManualPageSize_ThrowsArgumentException()
+    {
+        // Arrange
+        var config = new PdfGenerateConfig
+        {
+            ManualPageSize = new XSize(100, 100),
+            MarginLeft = 60,
+            MarginRight = 60
+        };
+
+        // Act
+        var ex = await Assert.ThrowsExactlyAsync<ArgumentException>(
+            () => PdfGenerator.GeneratePdfAsync("<p>text</p>", config));
+
+        // Assert
+        StringAssert.Contains(ex.Message, "negative page area");
+        StringAssert.Contains(ex.Message, "100 x 100");
+    }
+
+    [TestMethod]
+    public async Task AddPdfPagesAsync_MarginsExceedPageSize_ThrowsArgumentException()
+    {
+        // Arrange
+        var config = new PdfGenerateConfig
+        {
+            PageSize = PageSize.A4
+        };
+        config.SetMargins(400);
+        using var document = new PdfDocument();
+
+        // Act
+        var ex = await Assert.ThrowsExactlyAsync<ArgumentException>(
+            () => PdfGenerator.AddPdfPagesAsync(document, "<p>text</p>", config));
+
+        // Assert
+        StringAssert.Contains(ex.Message, "negative page area");
+    }
+
+    [TestMethod]
+    public async Task GeneratePdf_LandscapeMarginsExceedPageHeight_ThrowsArgumentException()
+    {
+        // Arrange
+        var config = new PdfGenerateConfig
+        {
+            PageSize = PageSize.A4,
+            PageOrientation = PageOrientation.Landscape
+        };
+        config.SetMargins(400);
+
+        // Act
+        var ex = await Assert.ThrowsExactlyAsync<ArgumentException>(
+            () => PdfGenerator.GeneratePdfAsync("<p>text</p>", config));
+
+        // Assert
+        StringAssert.Contains(ex.Message, "negative page area");
+    }
+
+    [TestMethod]
+    public async Task GeneratePdf_MarginsEqualToPageSize_StillProducesPdf()
+    {
+        // Arrange: a zero printable area is not the failure case this guard is for
+        var config = new PdfGenerateConfig
+        {
+            ManualPageSize = new XSize(100, 100)
+        };
+        config.SetMargins(50);
+
+        // Act
+        using var document = await PdfGenerator.GeneratePdfAsync("<p>text</p>", config);
+
+        // Assert
+        Assert.AreEqual(1, document.Pages.Count);
+        Assert.AreEqual(100d, document.Pages[0].Width.Point, 0.01);
+        Assert.AreEqual(100d, document.Pages[0].Height.Point, 0.01);
+    }
+
+    [TestMethod]
+    public async Task GeneratePdf_NullConfig_ThrowsArgumentNullException()
+    {
+        // Act & Assert
+        await Assert.ThrowsExactlyAsync<ArgumentNullException>(
+            () => PdfGenerator.GeneratePdfAsync("<p>text</p>", null!));
     }
 
     private static void OnImageLoadPdfSharp(object? sender, HtmlImageLoadEventArgs e)
