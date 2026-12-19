@@ -211,7 +211,7 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp
         #region Private/Protected methods
 
         /// <summary>
-        /// Resolve the page size and the printable area left after the margins, and reject a negative printable area
+        /// Resolve the page size and the printable area left after the margins, and reject an empty or negative printable area
         /// with a message that names the values involved.
         /// </summary>
         private static (XSize OrgPageSize, XSize PrintableSize) ResolvePageSizes(PdfGenerateConfig config)
@@ -234,10 +234,11 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp
 
             double contentWidth = orgPageSize.Width - config.MarginLeft - config.MarginRight;
             double contentHeight = orgPageSize.Height - config.MarginTop - config.MarginBottom;
-            if (contentWidth < 0 || contentHeight < 0)
+            // Nothing can be laid out in a zero area, and a zero height turns pagination off, NaN fails the check as well
+            if (!(contentWidth > 0) || !(contentHeight > 0))
             {
                 throw new ArgumentException(
-                    FormattableString.Invariant($"The margins leave a negative page area ({contentWidth:0.##} x {contentHeight:0.##} points): page size {orgPageSize.Width:0.##} x {orgPageSize.Height:0.##}, margins left {config.MarginLeft}, right {config.MarginRight}, top {config.MarginTop}, bottom {config.MarginBottom}."),
+                    FormattableString.Invariant($"The margins leave no page area ({contentWidth:0.##} x {contentHeight:0.##} points): page size {orgPageSize.Width:0.##} x {orgPageSize.Height:0.##}, margins left {config.MarginLeft}, right {config.MarginRight}, top {config.MarginTop}, bottom {config.MarginBottom}."),
                     nameof(config));
             }
 

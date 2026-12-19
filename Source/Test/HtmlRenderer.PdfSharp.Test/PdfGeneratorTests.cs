@@ -156,7 +156,7 @@ public sealed class PdfGeneratorTests
             () => PdfGenerator.GeneratePdfAsync("<p>text</p>", config));
 
         // Assert
-        StringAssert.Contains(ex.Message, "negative page area");
+        StringAssert.Contains(ex.Message, "no page area");
         StringAssert.Contains(ex.Message, "page size");
         StringAssert.Contains(ex.Message, "margins left 400");
         Assert.AreEqual("config", ex.ParamName);
@@ -178,7 +178,7 @@ public sealed class PdfGeneratorTests
             () => PdfGenerator.GeneratePdfAsync("<p>text</p>", config));
 
         // Assert
-        StringAssert.Contains(ex.Message, "negative page area");
+        StringAssert.Contains(ex.Message, "no page area");
         StringAssert.Contains(ex.Message, "100 x 100");
     }
 
@@ -198,7 +198,7 @@ public sealed class PdfGeneratorTests
             () => PdfGenerator.AddPdfPagesAsync(document, "<p>text</p>", config));
 
         // Assert
-        StringAssert.Contains(ex.Message, "negative page area");
+        StringAssert.Contains(ex.Message, "no page area");
     }
 
     [TestMethod]
@@ -217,13 +217,13 @@ public sealed class PdfGeneratorTests
             () => PdfGenerator.GeneratePdfAsync("<p>text</p>", config));
 
         // Assert
-        StringAssert.Contains(ex.Message, "negative page area");
+        StringAssert.Contains(ex.Message, "no page area");
     }
 
     [TestMethod]
-    public async Task GeneratePdf_MarginsEqualToPageSize_StillProducesPdf()
+    public async Task GeneratePdf_MarginsEqualToPageSize_ThrowsArgumentException()
     {
-        // Arrange: a zero printable area is not the failure case this guard is for
+        // Arrange
         var config = new PdfGenerateConfig
         {
             ManualPageSize = new XSize(100, 100)
@@ -231,12 +231,25 @@ public sealed class PdfGeneratorTests
         config.SetMargins(50);
 
         // Act
-        using var document = await PdfGenerator.GeneratePdfAsync("<p>text</p>", config);
+        var ex = await Assert.ThrowsExactlyAsync<ArgumentException>(
+            () => PdfGenerator.GeneratePdfAsync("<p>text</p>", config));
 
         // Assert
-        Assert.AreEqual(1, document.Pages.Count);
-        Assert.AreEqual(100d, document.Pages[0].Width.Point, 0.01);
-        Assert.AreEqual(100d, document.Pages[0].Height.Point, 0.01);
+        StringAssert.Contains(ex.Message, "no page area (0 x 0 points)");
+    }
+
+    [TestMethod]
+    public async Task GeneratePdf_NoPageSize_ThrowsArgumentException()
+    {
+        // Arrange
+        var config = new PdfGenerateConfig();
+
+        // Act
+        var ex = await Assert.ThrowsExactlyAsync<ArgumentException>(
+            () => PdfGenerator.GeneratePdfAsync("<p>text</p>", config));
+
+        // Assert
+        StringAssert.Contains(ex.Message, "page size 0 x 0");
     }
 
     [TestMethod]
