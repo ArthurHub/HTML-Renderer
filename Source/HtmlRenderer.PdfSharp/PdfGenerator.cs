@@ -114,6 +114,9 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp
         /// <returns>the generated image of the HTML</returns>
         public static async Task<PdfDocument> GeneratePdfAsync(string html, PdfGenerateConfig config, CssData cssData = null, EventHandler<HtmlStylesheetLoadEventArgs> stylesheetLoad = null, EventHandler<HtmlImageLoadEventArgs> imageLoad = null)
         {
+            // validate the page area before creating the document
+            ResolvePageSizes(config);
+
             // create PDF document to render the HTML into
             var document = new PdfDocument();
 
@@ -154,20 +157,7 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp
         /// <returns>the generated image of the HTML</returns>
         public static async Task AddPdfPagesAsync(PdfDocument document, string html, PdfGenerateConfig config, CssData cssData = null, EventHandler<HtmlStylesheetLoadEventArgs> stylesheetLoad = null, EventHandler<HtmlImageLoadEventArgs> imageLoad = null)
         {
-            XSize orgPageSize;
-            // get the size of each page to layout the HTML in
-            if (config.PageSize != PageSize.Undefined)
-                orgPageSize = PageSizeConverter.ToSize(config.PageSize);
-            else
-                orgPageSize = config.ManualPageSize;
-
-            if (config.PageOrientation == PageOrientation.Landscape)
-            {
-                // invert pagesize for landscape
-                orgPageSize = new XSize(orgPageSize.Height, orgPageSize.Width);
-            }
-
-            var pageSize = new XSize(orgPageSize.Width - config.MarginLeft - config.MarginRight, orgPageSize.Height - config.MarginTop - config.MarginBottom);
+            var (orgPageSize, pageSize) = ResolvePageSizes(config);
 
             if (!string.IsNullOrEmpty(html))
             {
@@ -219,6 +209,40 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp
 
 
         #region Private/Protected methods
+
+        /// <summary>
+        /// Resolve the page size and the printable area left after the margins, and reject a negative printable area
+        /// with a message that names the values involved.
+        /// </summary>
+        private static (XSize OrgPageSize, XSize PrintableSize) ResolvePageSizes(PdfGenerateConfig config)
+        {
+            if (config == null)
+                throw new ArgumentNullException(nameof(config));
+
+            XSize orgPageSize;
+            // get the size of each page to layout the HTML in
+            if (config.PageSize != PageSize.Undefined)
+                orgPageSize = PageSizeConverter.ToSize(config.PageSize);
+            else
+                orgPageSize = config.ManualPageSize;
+
+            if (config.PageOrientation == PageOrientation.Landscape)
+            {
+                // invert pagesize for landscape
+                orgPageSize = new XSize(orgPageSize.Height, orgPageSize.Width);
+            }
+
+            double contentWidth = orgPageSize.Width - config.MarginLeft - config.MarginRight;
+            double contentHeight = orgPageSize.Height - config.MarginTop - config.MarginBottom;
+            if (contentWidth < 0 || contentHeight < 0)
+            {
+                throw new ArgumentException(
+                    FormattableString.Invariant($"The margins leave a negative page area ({contentWidth:0.##} x {contentHeight:0.##} points): page size {orgPageSize.Width:0.##} x {orgPageSize.Height:0.##}, margins left {config.MarginLeft}, right {config.MarginRight}, top {config.MarginTop}, bottom {config.MarginBottom}."),
+                    nameof(config));
+            }
+
+            return (orgPageSize, new XSize(contentWidth, contentHeight));
+        }
 
         /// <summary>
         /// Handle HTML links by create PDF Documents link either to external URL or to another page in the document.
