@@ -1004,6 +1004,9 @@ namespace TheArtOfDev.HtmlRenderer.Core.Parse
                     switch (att)
                     {
                         case HtmlConstants.Align:
+                            // The table positions itself from the attribute, as text-align it would reach the cells
+                            if (tag.Name == HtmlConstants.Table)
+                                break;
                             if (value == HtmlConstants.Left || value == HtmlConstants.Center || value == HtmlConstants.Right || value == HtmlConstants.Justify)
                                 box.TextAlign = value.ToLower();
                             else

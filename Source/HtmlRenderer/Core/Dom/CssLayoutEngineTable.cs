@@ -612,11 +612,15 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             double maxBottom = starty;
             int currentrow = 0;
 
-            // HTML's align attribute on the table ends up in text-align
-            if (_tableBox.TextAlign == CssConstants.Center || _tableBox.TextAlign == CssConstants.Right)
+            // HTML §15.3.8 maps align to margins and float, which tables don't support, the inherited
+            // text-align covers center and div align
+            var align = _tableBox.GetAttribute(HtmlConstants.Align, string.Empty).Trim().ToLowerInvariant();
+            if (align != CssConstants.Left && align != CssConstants.Center && align != CssConstants.Right)
+                align = _tableBox.TextAlign;
+            if (align == CssConstants.Center || align == CssConstants.Right)
             {
                 double maxRightCalc = GetWidthSum();
-                startx = _tableBox.TextAlign == CssConstants.Right
+                startx = align == CssConstants.Right
                     ? GetAvailableTableWidth() - maxRightCalc
                     : startx + (GetAvailableTableWidth() - maxRightCalc) / 2;
 

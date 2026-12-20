@@ -230,6 +230,40 @@ public sealed class TableRenderingTests
     }
 
     [TestMethod]
+    [Spec("html", "rendering.html#tables-2")]
+    [DataRow("center")]
+    [DataRow("right")]
+    public void TableAlign_DoesntAlignTheCellText(string align)
+    {
+        var expected = Box("<table><tr><td id=x>a</td></tr></table>").TextAlign;
+
+        Assert.AreEqual(expected, Box($"<table align={align}><tr><td id=x>a</td></tr></table>").TextAlign);
+    }
+
+    [TestMethod]
+    [Spec("html", "rendering.html#tables-2")]
+    public void TableInCenter_IsCentered()
+    {
+        var box = Box("<div style='width:400px'><center><table id=x><tr><td>a</td></tr></table></center></div>");
+        var width = box.ActualRight - box.Location.X;
+
+        Assert.AreEqual((400 - width) / 2, box.Location.X, 0.5);
+    }
+
+    [TestMethod]
+    [Spec("html", "rendering.html#tables-2")]
+    [DataRow("")]
+    [DataRow("middle")]
+    [DataRow("justify")]
+    public void TableInCenter_WithAlignThatDoesntPosition_IsCentered(string align)
+    {
+        var box = Box($"<div style='width:400px'><center><table id=x align='{align}'><tr><td>a</td></tr></table></center></div>");
+        var width = box.ActualRight - box.Location.X;
+
+        Assert.AreEqual((400 - width) / 2, box.Location.X, 0.5);
+    }
+
+    [TestMethod]
     [Ignore("Gap, see Spec/html.yml")]
     [Spec("html", "rendering.html#tables-2")]
     public void TableAlignLeftAndRight_FloatTheTable()
@@ -246,6 +280,28 @@ public sealed class TableRenderingTests
         var width = box.ActualRight - box.Location.X;
 
         Assert.IsLessThan(100, width);
+        Assert.AreEqual((400 - width) / 2, box.Location.X, 0.5);
+    }
+
+    [TestMethod]
+    [Spec("html", "rendering.html#tables-2")]
+    [DataRow("left")]
+    [DataRow("LEFT")]
+    [DataRow(" left ")]
+    public void TableAlignLeft_InCenter_StaysAtTheLeftEdge(string align)
+    {
+        var box = Box($"<div style='width:400px'><center><table id=x align='{align}'><tr><td>a</td></tr></table></center></div>");
+
+        Assert.AreEqual(0, box.Location.X, 0.5);
+    }
+
+    [TestMethod]
+    [Spec("html", "rendering.html#tables-2")]
+    public void TableAlignCenter_InRightAlignedDiv_IsCentered()
+    {
+        var box = Box("<div style='width:400px' align=right><table id=x align=center><tr><td>a</td></tr></table></div>");
+        var width = box.ActualRight - box.Location.X;
+
         Assert.AreEqual((400 - width) / 2, box.Location.X, 0.5);
     }
 
