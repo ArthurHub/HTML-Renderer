@@ -1412,7 +1412,16 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
 
             foreach (var b in startBox.Boxes)
             {
-                currentMaxBottom = Math.Max(currentMaxBottom, GetMaximumBottom(b, currentMaxBottom));
+                // Boxes out of the flow don't add to the height of the box around them
+                if (b.Display == CssConstants.None || b.Position == CssConstants.Absolute || b.Position == CssConstants.Fixed)
+                    continue;
+
+                // A block's padding, border and margin below its last line are content of the box around it
+                // too, a relative offset isn't
+                if (b.Display != CssConstants.Inline)
+                    currentMaxBottom = Math.Max(currentMaxBottom, b.StaticBottom + b.ActualMarginBottom);
+
+                currentMaxBottom = Math.Max(currentMaxBottom, GetMaximumBottom(b, currentMaxBottom + b.RelativeOffsetY) - b.RelativeOffsetY);
             }
 
             return currentMaxBottom;
@@ -1801,7 +1810,9 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             var lastInFlowBox = _boxes.FindLast(b => !b.IsOutOfFlow);
 
             double margin = 0;
-            if (ParentBox != null && ParentBox.Boxes.IndexOf(this) == ParentBox.Boxes.Count - 1 && _parentBox.ActualMarginBottom < 0.1)
+            // A cell's margins don't collapse with its children's, so the last one's is always inside (CSS 2.1 §10.6.7)
+            if (Display == CssConstants.TableCell
+                || ParentBox != null && ParentBox.Boxes.IndexOf(this) == ParentBox.Boxes.Count - 1 && _parentBox.ActualMarginBottom < 0.1)
             {
                 var lastChildBottomMargin = lastInFlowBox.ActualMarginBottom;
                 margin = Height == "auto" ? Math.Max(ActualMarginBottom, lastChildBottomMargin) : lastChildBottomMargin;
