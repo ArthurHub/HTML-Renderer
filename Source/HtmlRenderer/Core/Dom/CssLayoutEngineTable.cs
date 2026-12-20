@@ -81,7 +81,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
         /// </summary>
         private static double GetTableSpacing(CssBox tableBox, int columns)
         {
-            return (columns + 1) * GetHorizontalSpacing(tableBox);
+            return Math.Max(columns - 1, 0) * GetHorizontalSpacing(tableBox) + GetLeftEdgeSpacing(tableBox) + GetRightEdgeSpacing(tableBox);
         }
 
         /// <summary>
@@ -656,10 +656,8 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
         /// <param name="g"></param>
         private void LayoutCells(RGraphics g)
         {
-            // The -1 spacing of collapsed borders mustn't move the cells out of the container
-            var origin = _tableBox.HtmlContainer?.Location ?? RPoint.Empty;
-            double startx = Math.Max(_tableBox.ClientLeft + GetHorizontalSpacing(), origin.X);
-            double starty = Math.Max(_tableBox.ClientTop + GetVerticalSpacing(), origin.Y);
+            double startx = _tableBox.ClientLeft + GetLeftEdgeSpacing(_tableBox);
+            double starty = _tableBox.ClientTop + GetTopEdgeSpacing();
             double cury = starty;
             double maxRight = startx;
             double maxBottom = starty;
@@ -677,7 +675,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
                     ? GetAvailableTableWidth() - maxRightCalc
                     : startx + (GetAvailableTableWidth() - maxRightCalc) / 2;
 
-                _tableBox.Location = new RPoint(startx - _tableBox.ActualBorderLeftWidth - _tableBox.ActualPaddingLeft - GetHorizontalSpacing(), _tableBox.Location.Y);
+                _tableBox.Location = new RPoint(startx - _tableBox.ActualBorderLeftWidth - _tableBox.ActualPaddingLeft - GetLeftEdgeSpacing(_tableBox), _tableBox.Location.Y);
             }
 
             // CSS Tables 3 §6.2. The header's room is reserved before the first row of each continuation
@@ -820,8 +818,8 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             }
 
             maxRight = Math.Max(maxRight, _tableBox.Location.X + _tableBox.ActualWidth);
-            _tableBox.ActualRight = maxRight + GetHorizontalSpacing() + _tableBox.ActualBorderRightWidth;
-            _tableBox.ActualBottom = Math.Max(maxBottom, starty) + GetVerticalSpacing() + _tableBox.ActualBorderBottomWidth;
+            _tableBox.ActualRight = maxRight + GetRightEdgeSpacing(_tableBox) + _tableBox.ActualBorderRightWidth;
+            _tableBox.ActualBottom = Math.Max(maxBottom, starty) + GetBottomEdgeSpacing() + _tableBox.ActualBorderBottomWidth;
         }
 
         /// <summary>
@@ -1071,7 +1069,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
         /// </remarks>
         private double GetAvailableCellWidth()
         {
-            return GetAvailableTableWidth() - GetHorizontalSpacing() * (_columnCount + 1) - _tableBox.ActualBorderLeftWidth - _tableBox.ActualBorderRightWidth;
+            return GetAvailableTableWidth() - GetHorizontalSpacing() * (_columnCount - 1) - GetLeftEdgeSpacing(_tableBox) - GetRightEdgeSpacing(_tableBox) - _tableBox.ActualBorderLeftWidth - _tableBox.ActualBorderRightWidth;
         }
 
         /// <summary>
@@ -1091,7 +1089,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             }
 
             //Take cell-spacing
-            f += GetHorizontalSpacing() * (_columnWidths.Length + 1);
+            f += GetHorizontalSpacing() * (_columnWidths.Length - 1) + GetLeftEdgeSpacing(_tableBox) + GetRightEdgeSpacing(_tableBox);
 
             //Take table borders
             f += _tableBox.ActualBorderLeftWidth + _tableBox.ActualBorderRightWidth;
@@ -1150,6 +1148,30 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
         private static double GetHorizontalSpacing(CssBox box)
         {
             return box.BorderCollapse == CssConstants.Collapse ? -1f : box.ActualBorderSpacingHorizontal;
+        }
+
+        /// <summary>
+        /// Gets the spacing between the table's left edge and its outer cells. Collapsed cells overlap
+        /// the table's border like they overlap each other, without one they stay inside the table's box.
+        /// </summary>
+        private static double GetLeftEdgeSpacing(CssBox box)
+        {
+            return box.BorderCollapse == CssConstants.Collapse ? -Math.Min(box.ActualBorderLeftWidth, 1) : box.ActualBorderSpacingHorizontal;
+        }
+
+        private static double GetRightEdgeSpacing(CssBox box)
+        {
+            return box.BorderCollapse == CssConstants.Collapse ? -Math.Min(box.ActualBorderRightWidth, 1) : box.ActualBorderSpacingHorizontal;
+        }
+
+        private double GetTopEdgeSpacing()
+        {
+            return _tableBox.BorderCollapse == CssConstants.Collapse ? -Math.Min(_tableBox.ActualBorderTopWidth, 1) : _tableBox.ActualBorderSpacingVertical;
+        }
+
+        private double GetBottomEdgeSpacing()
+        {
+            return _tableBox.BorderCollapse == CssConstants.Collapse ? -Math.Min(_tableBox.ActualBorderBottomWidth, 1) : _tableBox.ActualBorderSpacingVertical;
         }
 
         /// <summary>
