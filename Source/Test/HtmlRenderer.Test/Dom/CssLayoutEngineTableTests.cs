@@ -85,6 +85,75 @@ public sealed class CssLayoutEngineTableTests
 
     [TestMethod]
     [Spec("css21", "tables.html#auto-table-layout")]
+    [DataRow("")]
+    [DataRow(" cellpadding=10")]
+    [DataRow(" style='border-collapse:collapse'")]
+    public void NestedTable_FitsIntoItsCell(string outerAttributes)
+    {
+        var cells = "<tr><td></td><td style='border:1px solid'>COL_A</td><td style='border:1px solid'>COL_B</td></tr>" +
+                    "<tr><td style='border:1px solid'>Tomorrow</td><td style='border:1px solid'>Rain</td><td style='border:1px solid'>Snow</td></tr>";
+        var html = LayoutHarness.Wrap($"<div style='padding:10px'><table{outerAttributes}><tr><td id='cell'><table id='inner'>{cells}</table></td></tr></table></div>");
+
+        var (root, _) = LayoutHarness.Layout(html);
+        var cell = LayoutHarness.FindById(root, "cell")!;
+        var inner = LayoutHarness.FindById(root, "inner")!;
+
+        Assert.IsLessThanOrEqualTo(cell.ClientRight + 0.5, inner.ActualRight);
+    }
+
+    [TestMethod]
+    [Spec("css21", "tables.html#auto-table-layout")]
+    public void NestedTable_InNarrowContainer_KeepsItsMinimumWidth()
+    {
+        var html = LayoutHarness.Wrap(
+            "<div style='width:20px'><table><tr><td id='cell'><table id='inner'>" +
+            "<tr><td>Alpha</td><td>Beta</td><td>Gamma</td></tr></table></td></tr></table></div>");
+
+        var (root, _) = LayoutHarness.Layout(html);
+        var cell = LayoutHarness.FindById(root, "cell")!;
+        var inner = LayoutHarness.FindById(root, "inner")!;
+
+        Assert.IsLessThanOrEqualTo(cell.ClientRight + 0.5, inner.ActualRight);
+    }
+
+    [TestMethod]
+    [Spec("css21", "tables.html#auto-table-layout")]
+    [DataRow("<tbody><tr><td>Alpha</td><td>Beta</td><td>Gamma</td></tr></tbody>")]
+    [DataRow("<thead><tr><td>Alpha</td><td>Beta</td><td>Gamma</td></tr></thead>")]
+    [DataRow("<tr><td colspan=2>AlphaBeta</td><td>Gamma</td></tr>")]
+    [DataRow("<tr><td rowspan=2>AlphaAlpha</td><td>x</td></tr><tr><td>BetaBetaBeta</td></tr>")]
+    [DataRow("<col width=200><col width=200><tr><td>a</td><td>b</td></tr>")]
+    [DataRow("<tr><td>Alpha Beta</td><td>Gamma Delta</td></tr>")]
+    [DataRow("<tr><td width=150>a</td><td>b</td></tr>")]
+    [DataRow("<thead><tr><td rowspan=2>Alpha</td><td>Beta</td></tr></thead><tr><td>Gamma</td><td>Delta</td></tr>")]
+    public void NestedTable_InNarrowContainer_KeepsTheMinimumWidthOfItsColumns(string rows)
+    {
+        var html = LayoutHarness.Wrap($"<div style='width:20px'><table><tr><td id='cell'><table id='inner'>{rows}</table></td></tr></table></div>");
+
+        var (root, _) = LayoutHarness.Layout(html);
+        var cell = LayoutHarness.FindById(root, "cell")!;
+        var inner = LayoutHarness.FindById(root, "inner")!;
+
+        Assert.IsLessThanOrEqualTo(cell.ClientRight + 0.5, inner.ActualRight);
+    }
+
+    [TestMethod]
+    [Spec("css21", "tables.html#auto-table-layout")]
+    [DataRow("", "<tr><td>Alpha Beta</td><td>Gamma Delta</td></tr>")]
+    [DataRow(" width=300 cellspacing=0", "<tr><td>a</td></tr>")]
+    public void NestedTable_InTableWithTooSmallWidth_KeepsItsMinimumWidth(string innerAttributes, string rows)
+    {
+        var html = LayoutHarness.Wrap($"<table width=20><tr><td id='cell'><table id='inner'{innerAttributes}>{rows}</table></td></tr></table>");
+
+        var (root, _) = LayoutHarness.Layout(html);
+        var cell = LayoutHarness.FindById(root, "cell")!;
+        var inner = LayoutHarness.FindById(root, "inner")!;
+
+        Assert.IsLessThanOrEqualTo(cell.ClientRight + 0.5, inner.ActualRight);
+    }
+
+    [TestMethod]
+    [Spec("css21", "tables.html#auto-table-layout")]
     public void TableLayout_DistributesWidthEqually_WhenNoWidthsSpecified()
     {
         var html = LayoutHarness.Wrap(
