@@ -102,6 +102,45 @@ public sealed class CssLayoutEngineTableTests
     }
 
     [TestMethod]
+    [Spec("css21", "tables.html#height-layout")]
+    public void MiddleAlignedCell_DoesntMoveABlockThatFillsIt()
+    {
+        var html = LayoutHarness.Wrap(
+            "<table><tr><td id='cell' style='vertical-align:middle'>" +
+            "<div id='block' style='padding-bottom:20px'>a</div></td></tr></table>");
+
+        var (root, _) = LayoutHarness.Layout(html);
+        var cell = LayoutHarness.FindById(root, "cell")!;
+        var block = LayoutHarness.FindById(root, "block")!;
+
+        Assert.AreEqual(cell.ClientTop, block.Location.Y, 0.01);
+        Assert.AreEqual(cell.ClientBottom, block.ActualBottom, 0.01);
+    }
+
+    [TestMethod]
+    [Spec("css21", "tables.html#height-layout")]
+    [DataRow("middle", "<div id='block' style='margin-bottom:20px'>a</div>")]
+    [DataRow("bottom", "<div id='block' style='margin-bottom:20px'>a</div>")]
+    [DataRow("middle", "<div id='block' style='margin-bottom:20px'>a</div></td><td>b")]
+    [DataRow("bottom", "<div id='block' style='margin-bottom:20px'>a</div></td><td>b")]
+    [DataRow("bottom", "<div id='block' style='padding-bottom:20px'>a</div>")]
+    [DataRow("middle", "<div id='block' style='position:relative;top:30px;padding-bottom:10px'>a</div>")]
+    [DataRow("bottom", "<div id='block' style='position:relative;top:30px;padding-bottom:10px'>a</div>")]
+    [DataRow("middle", "<div id='block'>a</div><div style='position:relative;top:-200px'><div style='position:absolute'>b</div></div>")]
+    [DataRow("middle", "<div id='block'>a</div><div style='position:absolute;top:0'><div style='padding-bottom:200px'>b</div></div>")]
+    [DataRow("middle", "<div id='block'>a</div><div style='display:none'><div style='padding-bottom:200px'>b</div></div>")]
+    public void AlignedCell_DoesntMoveContentThatFillsIt(string verticalAlign, string content)
+    {
+        var html = LayoutHarness.Wrap($"<table><tr><td id='cell' style='vertical-align:{verticalAlign}'>{content}</td></tr></table>");
+
+        var (root, _) = LayoutHarness.Layout(html);
+        var cell = LayoutHarness.FindById(root, "cell")!;
+        var block = LayoutHarness.FindById(root, "block")!;
+
+        Assert.AreEqual(cell.ClientTop, block.Location.Y - block.RelativeOffsetY, 0.01);
+    }
+
+    [TestMethod]
     [Spec("css21", "tables.html#auto-table-layout")]
     public void NestedTable_InNarrowContainer_KeepsItsMinimumWidth()
     {
