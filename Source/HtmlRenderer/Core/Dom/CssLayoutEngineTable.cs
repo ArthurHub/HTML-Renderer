@@ -76,43 +76,96 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
         }
 
         /// <summary>
-        /// Get the table cells spacing for all the cells in the table.<br/>
-        /// Used to calculate the spacing the table has in addition to regular padding and borders.
+        /// Gets the spacing between the cells of a table with <paramref name="columns"/> columns, and
+        /// between the outer cells and the table's edge.
         /// </summary>
-        /// <param name="tableBox">the table box to calculate the spacing for</param>
-        /// <returns>the calculated spacing</returns>
-        public static double GetTableSpacing(CssBox tableBox)
+        private static double GetTableSpacing(CssBox tableBox, int columns)
         {
-            int count = 0;
-            int columns = 0;
-            foreach (var box in tableBox.Boxes)
+            return (columns + 1) * GetHorizontalSpacing(tableBox);
+        }
+
+        /// <summary>
+        /// Gets the min and max width of the cells and spacing of <paramref name="tableBox"/>, without the
+        /// table's own padding and border. Columns are sized by their widest cell, so a table needs the
+        /// sum over its columns, not the widest row.
+        /// </summary>
+        public static void GetContentMinMaxWidth(CssBox tableBox, out double minWidth, out double maxWidth)
+        {
+            var table = new CssLayoutEngineTable(tableBox);
+            table.AssignBoxKinds();
+
+            var columnMin = new List<double>();
+            var columnMax = new List<double>();
+            var rowsCovered = new List<int>();
+            CssBox rowGroup = null;
+            foreach (var row in table._allRows)
             {
-                if (box.Display == CssConstants.TableColumn)
+                // A rowspan ends with its row group (HTML §4.9.12.1)
+                if (row.ParentBox != rowGroup)
                 {
-                    columns += GetSpan(box);
-                }
-                else if (box.Display == CssConstants.TableRowGroup)
-                {
-                    foreach (CssBox cr in tableBox.Boxes)
-                    {
-                        count++;
-                        if (cr.Display == CssConstants.TableRow)
-                            columns = Math.Max(columns, cr.Boxes.Count);
-                    }
-                }
-                else if (box.Display == CssConstants.TableRow)
-                {
-                    count++;
-                    columns = Math.Max(columns, box.Boxes.Count);
+                    rowGroup = row.ParentBox;
+                    for (int i = 0; i < rowsCovered.Count; i++)
+                        rowsCovered[i] = 0;
                 }
 
-                // limit the amount of rows to process for performance
-                if (count > 30)
-                    break;
+                int col = 0;
+                foreach (var cell in row.Boxes)
+                {
+                    // The table may not be laid out yet, so rowspans are tracked here instead
+                    if (cell is CssSpacingBox)
+                        continue;
+
+                    while (col < rowsCovered.Count && rowsCovered[col] > 0)
+                        col++;
+
+                    var colSpan = Math.Max(GetColSpan(cell), 1);
+                    while (columnMin.Count < col + colSpan)
+                    {
+                        columnMin.Add(0);
+                        columnMax.Add(0);
+                        rowsCovered.Add(0);
+                    }
+
+                    cell.GetMinMaxWidth(out var cellMin, out var cellMax);
+                    if (CssValueParser.IsValidLength(cell.Width) && !cell.Width.EndsWith("%"))
+                    {
+                        var cellWidth = CssValueParser.ParseLength(cell.Width, 0, cell) + cell.ActualBoxSizeIncludedWidth;
+                        cellMin = Math.Max(cellMin, cellWidth);
+                        cellMax = Math.Max(cellMax, cellWidth);
+                    }
+                    for (int i = col; i < col + colSpan; i++)
+                    {
+                        columnMin[i] = Math.Max(columnMin[i], cellMin / colSpan);
+                        columnMax[i] = Math.Max(columnMax[i], cellMax / colSpan);
+                        rowsCovered[i] = Math.Max(GetRowSpan(cell), 1);
+                    }
+
+                    col += colSpan;
+                }
+
+                for (int i = 0; i < rowsCovered.Count; i++)
+                    rowsCovered[i] = Math.Max(rowsCovered[i] - 1, 0);
             }
 
-            // +1 columns because padding is between the cell and table borders
-            return (columns + 1) * GetHorizontalSpacing(tableBox);
+            for (int i = 0; i < table._columns.Count; i++)
+            {
+                if (columnMin.Count <= i)
+                {
+                    columnMin.Add(0);
+                    columnMax.Add(0);
+                }
+
+                var len = new CssLength(table._columns[i].Width);
+                if (len.Number > 0 && !len.IsPercentage && (len.Unit == CssUnit.Pixels || len.Unit == CssUnit.None))
+                {
+                    columnMin[i] = Math.Max(columnMin[i], len.Number);
+                    columnMax[i] = Math.Max(columnMax[i], len.Number);
+                }
+            }
+
+            var spacing = GetTableSpacing(tableBox, columnMin.Count);
+            minWidth = columnMin.Sum() + spacing;
+            maxWidth = columnMax.Sum() + spacing;
         }
 
         /// <summary>
