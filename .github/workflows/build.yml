@@ -77,11 +77,11 @@ jobs:
         PDF_OUTPUT_DIRECTORY: ${{ github.workspace }}/pdf-artifacts/${{ matrix.platform.name }}-${{ matrix.dotnet.name }}
 
     - name: Spec compliance report
-      if: ${{ !cancelled() && runner.os == 'Windows' && matrix.dotnet.name == '.NET 8' }}
+      if: ${{ !cancelled() && runner.os == 'Windows' && matrix.dotnet.name == '.NET 10' }}
       run: dotnet run --project Source/Tools/HtmlRenderer.SpecCompliance --configuration Release --no-build -- report --output spec-compliance.md --summary $env:GITHUB_STEP_SUMMARY
 
     - name: Upload spec compliance report
-      if: ${{ !cancelled() && runner.os == 'Windows' && matrix.dotnet.name == '.NET 8' }}
+      if: ${{ !cancelled() && runner.os == 'Windows' && matrix.dotnet.name == '.NET 10' }}
       uses: actions/upload-artifact@v7
       with:
         name: Spec compliance report
@@ -127,14 +127,14 @@ jobs:
         if-no-files-found: ignore
 
     - name: NuGet Login
-      if: startsWith(github.ref, 'refs/tags/') && matrix.dotnet.name == '.NET 8' && runner.os == 'Windows'
+      if: startsWith(github.ref, 'refs/tags/') && matrix.dotnet.name == '.NET 10' && runner.os == 'Windows'
       uses: NuGet/login@v1
       id: login
       with:
         user: eXpl0it3r
     
     - name: NuGet Push
-      if: startsWith(github.ref, 'refs/tags/') && matrix.dotnet.name == '.NET 8' && runner.os == 'Windows'
+      if: startsWith(github.ref, 'refs/tags/') && matrix.dotnet.name == '.NET 10' && runner.os == 'Windows'
       run: |
         foreach ($file in (Get-ChildItem ${{ env.NuGetDirectory }} -Recurse -Include *.*nupkg)) {
           dotnet nuget push $file --skip-duplicate --api-key ${{steps.login.outputs.NUGET_API_KEY}} --source https://api.nuget.org/v3/index.json
