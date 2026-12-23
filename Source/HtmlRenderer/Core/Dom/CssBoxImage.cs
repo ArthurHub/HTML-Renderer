@@ -91,8 +91,9 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             r.Offset(offset);
             r.Height -= ActualBorderTopWidth + ActualBorderBottomWidth + ActualPaddingTop + ActualPaddingBottom;
             r.Y += ActualBorderTopWidth + ActualPaddingTop;
-            r.X = Math.Floor(r.X);
-            r.Y = Math.Floor(r.Y);
+            // Rounded like the border box, so the image starts right inside the border
+            r.X = Math.Floor(r.X + .5);
+            r.Y = Math.Floor(r.Y + .5);
 
             if (_imageWord.Image != null)
             {

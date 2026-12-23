@@ -118,23 +118,48 @@ namespace TheArtOfDev.HtmlRenderer.Core.Handlers
                     SetInOutsetRectanglePoints(border, box, rect, isLineStart, isLineEnd);
                     g.DrawPolygon(g.GetSolidBrush(color), _borderPts);
                 }
+                else if (style != CssConstants.Dotted && style != CssConstants.Dashed)
+                {
+                    // A fill covers the same pixels as the background on every backend, a line's end depends on the backend's line cap
+                    var brush = g.GetSolidBrush(color);
+                    switch (border)
+                    {
+                        case Border.Top:
+                            g.DrawRectangle(brush, rect.Left, rect.Top, rect.Width, box.ActualBorderTopWidth);
+                            break;
+                        case Border.Left:
+                        case Border.Right:
+                            // The corners belong to the top and bottom fills, painting them twice darkens a translucent border
+                            var top = rect.Top + (IsFilled(Border.Top, box, rect) ? box.ActualBorderTopWidth : 0);
+                            var bottom = rect.Bottom - (IsFilled(Border.Bottom, box, rect) ? box.ActualBorderBottomWidth : 0);
+                            if (bottom > top)
+                            {
+                                var width = border == Border.Left ? box.ActualBorderLeftWidth : box.ActualBorderRightWidth;
+                                g.DrawRectangle(brush, border == Border.Left ? rect.Left : rect.Right - width, top, width, bottom - top);
+                            }
+                            break;
+                        case Border.Bottom:
+                            g.DrawRectangle(brush, rect.Left, rect.Bottom - box.ActualBorderBottomWidth, rect.Width, box.ActualBorderBottomWidth);
+                            break;
+                    }
+                }
                 else
                 {
-                    // solid/dotted/dashed border draw as simple line
+                    // dotted/dashed border draw as simple line, the end points are the last pixel inside the box
                     var pen = GetPen(g, style, color, GetWidth(border, box));
                     switch (border)
                     {
                         case Border.Top:
-                            g.DrawLine(pen, Math.Ceiling(rect.Left), rect.Top + box.ActualBorderTopWidth / 2, rect.Right - 1, rect.Top + box.ActualBorderTopWidth / 2);
+                            g.DrawLine(pen, rect.Left, rect.Top + box.ActualBorderTopWidth / 2, rect.Right - 1, rect.Top + box.ActualBorderTopWidth / 2);
                             break;
                         case Border.Left:
-                            g.DrawLine(pen, rect.Left + box.ActualBorderLeftWidth / 2, Math.Ceiling(rect.Top), rect.Left + box.ActualBorderLeftWidth / 2, Math.Floor(rect.Bottom));
+                            g.DrawLine(pen, rect.Left + box.ActualBorderLeftWidth / 2, rect.Top, rect.Left + box.ActualBorderLeftWidth / 2, rect.Bottom - 1);
                             break;
                         case Border.Bottom:
-                            g.DrawLine(pen, Math.Ceiling(rect.Left), rect.Bottom - box.ActualBorderBottomWidth / 2, rect.Right - 1, rect.Bottom - box.ActualBorderBottomWidth / 2);
+                            g.DrawLine(pen, rect.Left, rect.Bottom - box.ActualBorderBottomWidth / 2, rect.Right - 1, rect.Bottom - box.ActualBorderBottomWidth / 2);
                             break;
                         case Border.Right:
-                            g.DrawLine(pen, rect.Right - box.ActualBorderRightWidth / 2, Math.Ceiling(rect.Top), rect.Right - box.ActualBorderRightWidth / 2, Math.Floor(rect.Bottom));
+                            g.DrawLine(pen, rect.Right - box.ActualBorderRightWidth / 2, rect.Top, rect.Right - box.ActualBorderRightWidth / 2, rect.Bottom - 1);
                             break;
                     }
                 }
@@ -351,6 +376,23 @@ namespace TheArtOfDev.HtmlRenderer.Core.Handlers
                 default:
                     throw new ArgumentOutOfRangeException("border");
             }
+        }
+
+        /// <summary>
+        /// Whether the top or bottom border is painted with a plain fill, so a fill next to it can leave the shared corner to it.
+        /// Same decision as <see cref="DrawBorder"/>, an edge only takes the rounded path if one of its own corners is rounded.
+        /// </summary>
+        private static bool IsFilled(Border border, CssBox box, RRect rect)
+        {
+            var style = GetStyle(border, box);
+            if (GetWidth(border, box) <= 0 || string.IsNullOrEmpty(style) || style == CssConstants.None || style == CssConstants.Hidden
+                || style == CssConstants.Dotted || style == CssConstants.Dashed || style == CssConstants.Inset || style == CssConstants.Outset)
+                return false;
+
+            var rad = box.ComputeRadii(rect);
+            return border == Border.Top
+                ? !(rad.TLX > 0 || rad.TLY > 0 || rad.TRX > 0 || rad.TRY > 0)
+                : !(rad.BLX > 0 || rad.BLY > 0 || rad.BRX > 0 || rad.BRY > 0);
         }
 
         /// <summary>
