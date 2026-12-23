@@ -1913,7 +1913,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
                     }
                     else
                     {
-                        g.DrawRectangle(brush, Math.Ceiling(rect.X), Math.Ceiling(rect.Y), rect.Width, rect.Height);
+                        g.DrawRectangle(brush, rect.X, rect.Y, rect.Width, rect.Height);
                     }
 
                     g.ReturnPreviousSmoothingMode(prevMode);
