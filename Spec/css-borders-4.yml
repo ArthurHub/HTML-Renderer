@@ -27,6 +27,7 @@ sections:
     status: partial
     gaps:
       - "'border-style: hidden' keeps the width, see css-backgrounds-3 #border-width"
+      - The width isn't snapped as a border width, see css-backgrounds-3 #border-width
       - Flow-relative properties always map as in horizontal-tb ltr, direction and writing-mode are ignored
   '#border-shorthands':
     title: 2.4 Border Shorthand Properties

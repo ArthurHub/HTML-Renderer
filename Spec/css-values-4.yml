@@ -112,6 +112,8 @@ sections:
   '#lengths':
     title: '6 Distance Units: the <length> type'
     status: partial
+    gaps:
+      - Snap as a border width isn't implemented, border and outline widths keep fractions of a device pixel
   '#relative-lengths':
     title: 6.1 Relative Lengths
     status: partial
