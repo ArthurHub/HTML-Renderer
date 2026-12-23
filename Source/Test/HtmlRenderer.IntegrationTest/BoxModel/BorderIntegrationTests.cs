@@ -116,9 +116,9 @@ public sealed class BorderIntegrationTests
 
         var g = PaintHarness.PaintBox(container, PaintHarness.FindById(root, "s")!);
 
-        var lines = g.Log.OfType<RecordingGraphics.DrawLineCall>().OrderBy(l => l.Y1).ToList();
-        Assert.AreEqual(RColor.FromArgb(0, 0, 255), lines.First().Color);
-        Assert.AreEqual(RColor.FromArgb(255, 0, 0), lines.Last().Color);
+        var edges = g.Log.OfType<RecordingGraphics.DrawRectCall>().Where(r => r.Height > r.Width).OrderBy(r => r.Y).ToList();
+        Assert.AreEqual(RColor.FromArgb(0, 0, 255), edges.First().Color);
+        Assert.AreEqual(RColor.FromArgb(255, 0, 0), edges.Last().Color);
     }
 
     [TestMethod]

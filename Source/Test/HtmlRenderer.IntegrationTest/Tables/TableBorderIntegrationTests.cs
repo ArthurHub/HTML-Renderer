@@ -12,8 +12,8 @@ public sealed class TableBorderIntegrationTests
     private static readonly RColor Red = RColor.FromArgb(255, 0, 0);
     private static readonly RColor Blue = RColor.FromArgb(0, 0, 255);
 
-    private static List<RecordingGraphics.DrawLineCall> VerticalLines(RecordingGraphics g, RColor color) =>
-        g.Log.OfType<RecordingGraphics.DrawLineCall>().Where(l => l.Color == color && Math.Abs(l.X1 - l.X2) < 0.01).ToList();
+    private static List<double> VerticalEdgeCenters(RecordingGraphics g, RColor color) =>
+        g.Log.OfType<RecordingGraphics.DrawRectCall>().Where(r => r.Color == color && r.Height > r.Width).Select(r => r.X + r.Width / 2).ToList();
 
     [TestMethod]
     [Spec("css21", "tables.html#borders")]
@@ -84,7 +84,7 @@ public sealed class TableBorderIntegrationTests
 
         var g = PaintHarness.PaintBox(container, PaintHarness.FindById(root, "t")!);
 
-        Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawLineCall>().Any(l => l.Color == Red));
+        Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawRectCall>().Any(r => r.Color == Red));
         Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawPolygonCall>().Any(p => p.Color == Red));
     }
 
@@ -99,7 +99,6 @@ public sealed class TableBorderIntegrationTests
         var g = PaintHarness.PaintBox(container, PaintHarness.FindById(root, "t")!);
 
         Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawRectCall>().Any(r => r.Color == Red));
-        Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawLineCall>().Any(l => l.Color == Red));
     }
 
     [TestMethod]
@@ -190,7 +189,7 @@ public sealed class TableBorderIntegrationTests
         var b = PaintHarness.FindById(root, "b")!;
         var g = PaintHarness.PaintBox(container, PaintHarness.FindById(root, "t")!);
 
-        Assert.IsFalse(VerticalLines(g, Red).Any(l => l.X1 > b.Location.X - 3));
+        Assert.IsFalse(VerticalEdgeCenters(g, Red).Any(x => x > b.Location.X - 3));
     }
 
     [Ignore("Gap, see Spec/css21.yml")]
@@ -204,7 +203,7 @@ public sealed class TableBorderIntegrationTests
 
         var g = PaintHarness.PaintBox(container, PaintHarness.FindById(root, "t")!);
 
-        Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawLineCall>().Any(l => l.Color == Red));
+        Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawRectCall>().Any(r => r.Color == Red));
     }
 
     [Ignore("Gap, see Spec/css21.yml")]
@@ -221,6 +220,6 @@ public sealed class TableBorderIntegrationTests
         var b = PaintHarness.FindById(root, "b")!;
         var g = PaintHarness.PaintBox(container, PaintHarness.FindById(root, "t")!);
 
-        Assert.IsFalse(VerticalLines(g, Red).Any(l => l.X1 < b.Location.X + 5));
+        Assert.IsFalse(VerticalEdgeCenters(g, Red).Any(x => x < b.Location.X + 5));
     }
 }

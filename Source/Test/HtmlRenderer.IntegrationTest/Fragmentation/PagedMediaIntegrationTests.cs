@@ -194,8 +194,8 @@ public sealed class PagedMediaIntegrationTests
         for (var page = 0; page < 2; page++)
         {
             var horizontalEdges = PaintHarness.PaintPage(container, page).Log
-                .OfType<RecordingGraphics.DrawLineCall>()
-                .Count(l => l.Color == color && Math.Abs(l.Y1 - l.Y2) < 0.01);
+                .OfType<RecordingGraphics.DrawRectCall>()
+                .Count(r => r.Color == color && r.Width > r.Height);
 
             Assert.AreEqual(1, horizontalEdges, $"page {page}");
         }

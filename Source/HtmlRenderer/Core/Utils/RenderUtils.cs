@@ -10,6 +10,7 @@
 // - Sun Tsu,
 // "The Art of War"
 
+using System;
 using TheArtOfDev.HtmlRenderer.Adapters;
 using TheArtOfDev.HtmlRenderer.Adapters.Entities;
 using TheArtOfDev.HtmlRenderer.Core.Dom;
@@ -21,6 +22,23 @@ namespace TheArtOfDev.HtmlRenderer.Core.Utils
     /// </summary>
     internal static class RenderUtils
     {
+        /// <summary>
+        /// Rounds every edge of the rectangle to a whole pixel, so a background and the borders around it cover the same pixels.
+        /// A rectangle that isn't empty keeps at least one pixel, a hairline would disappear depending on its position otherwise.
+        /// </summary>
+        public static RRect SnapToPixels(RRect rect)
+        {
+            var left = Math.Floor(rect.Left + .5);
+            var top = Math.Floor(rect.Top + .5);
+            var right = Math.Floor(rect.Right + .5);
+            var bottom = Math.Floor(rect.Bottom + .5);
+            if (rect.Width > 0 && right <= left)
+                right = left + 1;
+            if (rect.Height > 0 && bottom <= top)
+                bottom = top + 1;
+            return RRect.FromLTRB(left, top, right, bottom);
+        }
+
         /// <summary>
         /// Check if the given color is visible if painted (has alpha and color values)
         /// </summary>

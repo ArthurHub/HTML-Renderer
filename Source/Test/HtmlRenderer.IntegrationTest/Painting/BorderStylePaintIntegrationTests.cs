@@ -57,9 +57,9 @@ public sealed class BorderStylePaintIntegrationTests
 
         var g = PaintHarness.PaintBox(container, div);
 
-        var lines = g.Log.OfType<RecordingGraphics.DrawLineCall>().ToList();
-        Assert.AreEqual(2, lines.Count);
-        Assert.AreNotEqual(lines[0].Y1, lines[1].Y1, "expected two visually distinct stripes, not one merged line");
+        var stripes = g.Log.OfType<RecordingGraphics.DrawRectCall>().ToList();
+        Assert.AreEqual(2, stripes.Count);
+        Assert.AreNotEqual(stripes[0].Y, stripes[1].Y, "expected two visually distinct stripes, not one merged stripe");
     }
 
     [Ignore("Gap, see Spec/css21.yml")]
@@ -74,10 +74,10 @@ public sealed class BorderStylePaintIntegrationTests
 
         var g = PaintHarness.PaintBox(container, div);
 
-        var lines = g.Log.OfType<RecordingGraphics.DrawLineCall>().ToList();
-        Assert.AreEqual(2, lines.Count);
-        Assert.AreEqual(RColor.FromArgb(25, 25, 25), lines[0].Color);
-        Assert.AreEqual(RColor.FromArgb(51, 51, 51), lines[1].Color);
+        var stripes = g.Log.OfType<RecordingGraphics.DrawRectCall>().ToList();
+        Assert.AreEqual(2, stripes.Count);
+        Assert.AreEqual(RColor.FromArgb(25, 25, 25), stripes[0].Color);
+        Assert.AreEqual(RColor.FromArgb(51, 51, 51), stripes[1].Color);
     }
 
     [Ignore("Gap, see Spec/css21.yml")]
@@ -92,10 +92,10 @@ public sealed class BorderStylePaintIntegrationTests
 
         var g = PaintHarness.PaintBox(container, div);
 
-        var lines = g.Log.OfType<RecordingGraphics.DrawLineCall>().ToList();
-        Assert.AreEqual(2, lines.Count);
-        Assert.IsTrue(Math.Abs(lines[0].X1 - lines[0].X2) < 0.01, "expected a vertical (right-edge) line");
-        Assert.AreNotEqual(lines[0].X1, lines[1].X1, "expected two visually distinct vertical stripes");
+        var stripes = g.Log.OfType<RecordingGraphics.DrawRectCall>().ToList();
+        Assert.AreEqual(2, stripes.Count);
+        Assert.IsTrue(stripes[0].Height > stripes[0].Width, "expected a vertical (right-edge) stripe");
+        Assert.AreNotEqual(stripes[0].X, stripes[1].X, "expected two visually distinct vertical stripes");
     }
 
     [Ignore("Gap, see Spec/css21.yml")]
@@ -110,10 +110,10 @@ public sealed class BorderStylePaintIntegrationTests
 
         var g = PaintHarness.PaintBox(container, div);
 
-        var lines = g.Log.OfType<RecordingGraphics.DrawLineCall>().ToList();
-        Assert.AreEqual(2, lines.Count);
-        Assert.AreEqual(RColor.FromArgb(25, 25, 25), lines[0].Color);
-        Assert.AreEqual(RColor.FromArgb(51, 51, 51), lines[1].Color);
+        var stripes = g.Log.OfType<RecordingGraphics.DrawRectCall>().ToList();
+        Assert.AreEqual(2, stripes.Count);
+        Assert.AreEqual(RColor.FromArgb(25, 25, 25), stripes[0].Color);
+        Assert.AreEqual(RColor.FromArgb(51, 51, 51), stripes[1].Color);
     }
 
     [TestMethod]
@@ -129,18 +129,18 @@ public sealed class BorderStylePaintIntegrationTests
 
         var g = PaintHarness.PaintBox(container, div);
 
-        var lines = g.Log.OfType<RecordingGraphics.DrawLineCall>().ToList();
-        Assert.AreEqual(4, lines.Count);
+        var edges = g.Log.OfType<RecordingGraphics.DrawRectCall>().ToList();
+        Assert.AreEqual(4, edges.Count);
 
-        var horizontal = lines.Where(l => Math.Abs(l.Y1 - l.Y2) < 0.01).ToList();
-        var vertical = lines.Where(l => Math.Abs(l.X1 - l.X2) < 0.01).ToList();
+        var horizontal = edges.Where(r => r.Width > r.Height).ToList();
+        var vertical = edges.Where(r => r.Height > r.Width).ToList();
         Assert.AreEqual(2, horizontal.Count);
         Assert.AreEqual(2, vertical.Count);
 
-        var top = horizontal.OrderBy(l => l.Y1).First();
-        var bottom = horizontal.OrderByDescending(l => l.Y1).First();
-        var left = vertical.OrderBy(l => l.X1).First();
-        var right = vertical.OrderByDescending(l => l.X1).First();
+        var top = horizontal.OrderBy(r => r.Y).First();
+        var bottom = horizontal.OrderByDescending(r => r.Y).First();
+        var left = vertical.OrderBy(r => r.X).First();
+        var right = vertical.OrderByDescending(r => r.X).First();
 
         Assert.AreEqual(RColor.FromArgb(1, 0, 0), top.Color);
         Assert.AreEqual(RColor.FromArgb(0, 1, 0), right.Color);
@@ -171,20 +171,20 @@ public sealed class BorderStylePaintIntegrationTests
             "<div id='b' style='border-top-style: groove; border-top-width: 12px; border-top-color: rgb(51,51,51)'>x</div>"));
         var grooveDiv = PaintHarness.FindById(grooveRoot, "b")!;
         var grooveG = PaintHarness.PaintBox(grooveContainer, grooveDiv);
-        var grooveLines = grooveG.Log.OfType<RecordingGraphics.DrawLineCall>().ToList();
+        var grooveStripes = grooveG.Log.OfType<RecordingGraphics.DrawRectCall>().ToList();
 
         var (ridgeRoot, ridgeContainer) = PaintHarness.Layout(PaintHarness.Wrap(
             "<div id='b' style='border-top-style: ridge; border-top-width: 12px; border-top-color: rgb(51,51,51)'>x</div>"));
         var ridgeDiv = PaintHarness.FindById(ridgeRoot, "b")!;
         var ridgeG = PaintHarness.PaintBox(ridgeContainer, ridgeDiv);
-        var ridgeLines = ridgeG.Log.OfType<RecordingGraphics.DrawLineCall>().ToList();
+        var ridgeStripes = ridgeG.Log.OfType<RecordingGraphics.DrawRectCall>().ToList();
 
-        Assert.AreEqual(2, grooveLines.Count);
-        Assert.AreEqual(2, ridgeLines.Count);
+        Assert.AreEqual(2, grooveStripes.Count);
+        Assert.AreEqual(2, ridgeStripes.Count);
 
-        Assert.AreEqual(grooveLines[0].Color, ridgeLines[1].Color);
-        Assert.AreEqual(grooveLines[1].Color, ridgeLines[0].Color);
-        Assert.AreNotEqual(grooveLines[0].Color, grooveLines[1].Color);
+        Assert.AreEqual(grooveStripes[0].Color, ridgeStripes[1].Color);
+        Assert.AreEqual(grooveStripes[1].Color, ridgeStripes[0].Color);
+        Assert.AreNotEqual(grooveStripes[0].Color, grooveStripes[1].Color);
     }
 
     [TestMethod]
@@ -197,8 +197,9 @@ public sealed class BorderStylePaintIntegrationTests
 
         var g = PaintHarness.PaintBox(container, div);
 
-        // RecordingGraphics doesn't log DrawPath, the absence of lines and polygons shows the rounded path was taken
+        // RecordingGraphics doesn't log DrawPath, the absence of other shapes shows the rounded path was taken
         Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawLineCall>().Any());
+        Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawRectCall>().Any());
         Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawPolygonCall>().Any());
     }
 
@@ -224,7 +225,7 @@ public sealed class BorderStylePaintIntegrationTests
 
         var g = PaintHarness.PaintBox(container, PaintHarness.FindById(root, "b")!);
 
-        Assert.IsFalse(g.Log.Any(c => c is RecordingGraphics.DrawLineCall or RecordingGraphics.DrawPolygonCall));
+        Assert.IsFalse(g.Log.Any(c => c is RecordingGraphics.DrawLineCall or RecordingGraphics.DrawRectCall or RecordingGraphics.DrawPolygonCall));
     }
 
     [TestMethod]
@@ -243,10 +244,10 @@ public sealed class BorderStylePaintIntegrationTests
 
         var g = PaintHarness.PaintBox(container, div);
 
-        var lines = g.Log.OfType<RecordingGraphics.DrawLineCall>().ToList();
-        Assert.AreEqual(2, lines.Count);
-        Assert.IsTrue(lines.All(l => Math.Abs(l.X1 - l.X2) < 0.01), "expected only vertical (left/right) border lines");
-        Assert.IsTrue(lines.All(l => l.Color == RColor.FromArgb(51, 51, 51)));
+        var edges = g.Log.OfType<RecordingGraphics.DrawRectCall>().ToList();
+        Assert.AreEqual(2, edges.Count);
+        Assert.IsTrue(edges.All(r => r.Height > r.Width), "expected only vertical (left/right) border edges");
+        Assert.IsTrue(edges.All(r => r.Color == RColor.FromArgb(51, 51, 51)));
     }
 
     [TestMethod]

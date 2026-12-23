@@ -13,12 +13,12 @@ public sealed class BoxDecorationBreakIntegrationTests
     private static readonly RColor BorderColor = RColor.FromArgb(255, 1, 2, 3);
 
     private static int VerticalEdges(RecordingGraphics recording) =>
-        recording.Log.OfType<RecordingGraphics.DrawLineCall>()
-            .Count(l => l.Color == BorderColor && Math.Abs(l.X1 - l.X2) < 0.01);
+        recording.Log.OfType<RecordingGraphics.DrawRectCall>()
+            .Count(r => r.Color == BorderColor && r.Height > r.Width);
 
     private static int HorizontalEdges(RecordingGraphics recording) =>
-        recording.Log.OfType<RecordingGraphics.DrawLineCall>()
-            .Count(l => l.Color == BorderColor && Math.Abs(l.Y1 - l.Y2) < 0.01);
+        recording.Log.OfType<RecordingGraphics.DrawRectCall>()
+            .Count(r => r.Color == BorderColor && r.Width > r.Height);
 
     [TestMethod]
     [Spec("css-break-3", "#break-decoration")]

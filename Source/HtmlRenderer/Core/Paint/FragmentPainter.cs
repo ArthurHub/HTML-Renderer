@@ -156,9 +156,11 @@ namespace TheArtOfDev.HtmlRenderer.Core.Paint
                 actualRect.Offset(offset);
                 if (IsRectVisible(actualRect, clip))
                 {
-                    box.PaintBackground(g, actualRect, i == 0, i == lines.Count - 1);
-                    BordersDrawHandler.DrawBoxBorders(g, box, actualRect, i == 0, i == lines.Count - 1);
-                    OutlineDrawHandler.Draw(g, box, actualRect);
+                    // Background, border and outline share whole pixels, so they meet without gaps or overhang
+                    var paintRect = RenderUtils.SnapToPixels(actualRect);
+                    box.PaintBackground(g, paintRect, i == 0, i == lines.Count - 1);
+                    BordersDrawHandler.DrawBoxBorders(g, box, paintRect, i == 0, i == lines.Count - 1);
+                    OutlineDrawHandler.Draw(g, box, paintRect);
                 }
             }
 

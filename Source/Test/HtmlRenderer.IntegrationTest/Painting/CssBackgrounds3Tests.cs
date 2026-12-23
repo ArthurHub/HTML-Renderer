@@ -362,7 +362,7 @@ public sealed class CssBackgrounds3Tests
     {
         var g = Paint($"width:100px;height:100px;border:10px solid red;border-image:{Image} 10");
 
-        Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawLineCall>().Any(l => l.Color == Red));
+        Assert.IsFalse(g.Log.OfType<RecordingGraphics.DrawRectCall>().Any(r => r.Color == Red));
         Assert.IsTrue(g.DrawImageCalls.Any());
     }
 

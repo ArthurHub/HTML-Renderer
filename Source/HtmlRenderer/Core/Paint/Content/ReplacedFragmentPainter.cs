@@ -25,9 +25,10 @@ namespace TheArtOfDev.HtmlRenderer.Core.Paint.Content
 
             var clipped = RenderUtils.ClipGraphicsByOverflow(g, box, painter.LiveTreeExtraOffset(box.IsFixed));
 
-            box.PaintBackground(g, rect, true, true);
-            BordersDrawHandler.DrawBoxBorders(g, box, rect, true, true);
-            OutlineDrawHandler.Draw(g, box, rect);
+            var paintRect = RenderUtils.SnapToPixels(rect);
+            box.PaintBackground(g, paintRect, true, true);
+            BordersDrawHandler.DrawBoxBorders(g, box, paintRect, true, true);
+            OutlineDrawHandler.Draw(g, box, paintRect);
 
             DrawContent(g, fragment, painter.LiveTreeOffset(box.IsFixed));
 

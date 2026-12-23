@@ -97,7 +97,7 @@ public sealed class OutlineStylePaintIntegrationTests
 
         var g = PaintHarness.PaintBox(container, div);
 
-        var borderIndex = g.Log.FindIndex(c => c is RecordingGraphics.DrawLineCall line && line.Color == RColor.FromArgb(1, 2, 3));
+        var borderIndex = g.Log.FindIndex(c => c is RecordingGraphics.DrawRectCall rect && rect.Color == RColor.FromArgb(1, 2, 3));
         var outlineIndex = g.Log.FindIndex(c => c is RecordingGraphics.DrawRectCall rect && rect.Color == RColor.FromArgb(4, 5, 6));
 
         Assert.IsTrue(borderIndex >= 0 && outlineIndex >= 0);

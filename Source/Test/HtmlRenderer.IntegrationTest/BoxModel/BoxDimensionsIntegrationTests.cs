@@ -1,4 +1,5 @@
 using HtmlRenderer.IntegrationTest.TestSupport;
+using TheArtOfDev.HtmlRenderer.Adapters.Entities;
 
 namespace HtmlRenderer.IntegrationTest.BoxModel;
 
@@ -35,7 +36,7 @@ public sealed class BoxDimensionsIntegrationTests
 
         var g = PaintHarness.PaintBox(container, PaintHarness.FindById(root, "b")!);
 
-        var background = g.Log.OfType<RecordingGraphics.DrawRectCall>().Single();
+        var background = g.Log.OfType<RecordingGraphics.DrawRectCall>().Single(r => r.Color == RColor.FromArgb(255, 0, 0));
         Assert.AreEqual((7d, 7d, 130d, 80d), (background.X, background.Y, background.Width, background.Height));
     }
 }

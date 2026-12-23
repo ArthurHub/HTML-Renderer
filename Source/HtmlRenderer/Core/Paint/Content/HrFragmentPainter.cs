@@ -3,6 +3,7 @@ using TheArtOfDev.HtmlRenderer.Adapters.Entities;
 using TheArtOfDev.HtmlRenderer.Core.Dom;
 using TheArtOfDev.HtmlRenderer.Core.Fragments;
 using TheArtOfDev.HtmlRenderer.Core.Handlers;
+using TheArtOfDev.HtmlRenderer.Core.Utils;
 
 namespace TheArtOfDev.HtmlRenderer.Core.Paint.Content
 {
@@ -25,6 +26,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Paint.Content
             var offset = painter.FragmentLocalOffset(box.IsFixed);
             var rect = fragment.PrimaryRect;
             rect.Offset(offset);
+            rect = RenderUtils.SnapToPixels(rect);
             box.DrawHrContent(g, rect);
             OutlineDrawHandler.Draw(g, box, rect);
         }
