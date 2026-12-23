@@ -60,6 +60,22 @@ public sealed class BorderIntegrationTests
         Assert.AreEqual(LayoutHarness.FindById(root, "medium")!.ActualBorderTopWidth, LayoutHarness.FindById(root, "initial")!.ActualBorderTopWidth);
     }
 
+    [Ignore("Gap, see Spec/css-backgrounds-3.yml")]
+    [TestMethod]
+    [Spec("css-backgrounds-3", "#border-width")]
+    [Spec("css-borders-4", "#border-width")]
+    [Spec("css-values-4", "#lengths")]
+    [DataRow("1.5px", 1d)]
+    [DataRow("2.7px", 2d)]
+    [DataRow("0.3px", 1d)]
+    [DataRow("3px", 3d)]
+    public void Width_IsSnappedAsABorderWidth(string width, double expected)
+    {
+        var (root, _) = LayoutHarness.Layout(LayoutHarness.Wrap($"<div id='b' style='border:{width} solid'></div>"));
+
+        Assert.AreEqual(expected, LayoutHarness.FindById(root, "b")!.ActualBorderTopWidth);
+    }
+
     [TestMethod]
     [Spec("css21", "box.html#border-color-properties")]
     [Spec("css-backgrounds-3", "#border-color")]

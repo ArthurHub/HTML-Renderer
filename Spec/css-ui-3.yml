@@ -32,6 +32,7 @@ sections:
     status: partial
     gaps:
       - The initial width is 2px instead of 'medium'
+      - The width isn't snapped as a border width, 1.5px stays 1.5px, see css-values-4 #lengths
   '#outline-style':
     title: '4.3 Outline Patterns: the outline-style property'
     status: partial

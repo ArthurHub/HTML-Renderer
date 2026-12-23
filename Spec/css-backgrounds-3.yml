@@ -101,6 +101,7 @@ sections:
     status: partial
     gaps:
       - "'border-style: hidden' keeps the width and the initial width isn't 'medium', see CSS 2.1 8.5.1"
+      - The width isn't snapped as a border width, 1.5px stays 1.5px and 0.3px stays 0.3px, see css-values-4 #lengths
   '#border-shorthands':
     title: 3.4 Border Shorthand Properties
     status: partial

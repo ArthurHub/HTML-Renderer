@@ -48,6 +48,19 @@ public sealed class CssUi3Tests
     [TestMethod]
     [Spec("css-ui-3", "#outline-width")]
     [Spec("css-ui-4", "#outline-width")]
+    [Spec("css-values-4", "#lengths")]
+    public void OutlineWidth_IsSnappedAsABorderWidth()
+    {
+        var g = Paint("<div id='b' style='width:100px;height:50px;outline:1.5px solid rgb(51,51,51)'>x</div>");
+
+        var top = g.Log.OfType<RecordingGraphics.DrawRectCall>().First(r => r.Color == Outline);
+        Assert.AreEqual(1, top.Height);
+    }
+
+    [Ignore("Gap, see Spec/css-ui-3.yml")]
+    [TestMethod]
+    [Spec("css-ui-3", "#outline-width")]
+    [Spec("css-ui-4", "#outline-width")]
     public void OutlineWidth_InitialValueIsMedium()
     {
         var g = Paint("<div id='b' style='width:100px;height:50px;outline-style:solid;outline-color:rgb(51,51,51)'>x</div>");
