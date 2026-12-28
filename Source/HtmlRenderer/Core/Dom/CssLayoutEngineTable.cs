@@ -506,17 +506,25 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
                     occupedSpace += _columnWidths[i];
                 }
 
-                // spread extra width between all columns
-                for (int i = 0; i < _columnWidths.Length; i++)
-                {
-                    if (maxFullWidths[i] > _columnWidths[i])
-                    {
-                        var temp = _columnWidths[i];
-                        _columnWidths[i] = Math.Min(_columnWidths[i] + (availCellSpace - occupedSpace) / Convert.ToSingle(_columnWidths.Length - i), maxFullWidths[i]);
-                        occupedSpace = occupedSpace + _columnWidths[i] - temp;
-                    }
-                }
+                GrowColumns(availCellSpace - occupedSpace, maxFullWidths);
             }
+        }
+
+        /// <summary>
+        /// Grows every column by the same share of what it's missing to its max width, a column that needs little leaves its room to the others.
+        /// </summary>
+        private void GrowColumns(double spareSpace, double[] maxFullWidths)
+        {
+            double missingSpace = 0;
+            for (int i = 0; i < _columnWidths.Length; i++)
+                missingSpace += Math.Max(maxFullWidths[i] - _columnWidths[i], 0);
+
+            if (missingSpace <= 0 || spareSpace <= 0)
+                return;
+
+            double share = Math.Min(spareSpace / missingSpace, 1);
+            for (int i = 0; i < _columnWidths.Length; i++)
+                _columnWidths[i] += Math.Max(maxFullWidths[i] - _columnWidths[i], 0) * share;
         }
 
         /// <summary>
@@ -545,7 +553,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             if (maxWidth < 90999)
             {
                 widthSum = GetWidthSum();
-                if (maxWidth < widthSum)
+                if (maxWidth < widthSum - 0.1)
                 {
                     //Get the minimum and maximum full length of NaN boxes
                     double[] minFullWidths, maxFullWidths;
@@ -591,6 +599,9 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
                     }
                     else
                     {
+                        GrowColumns(maxWidth - widthSum, maxFullWidths);
+                        widthSum = GetWidthSum();
+
                         // spread extra width to columns that didn't reached max width where trying to spread it between all columns
                         for (int a = 0; a < 15 && maxWidth > widthSum + 0.1; a++) // limit iteration so bug won't create infinite loop
                         {

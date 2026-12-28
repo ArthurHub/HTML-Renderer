@@ -221,6 +221,76 @@ public sealed class CssTablesTests
         Assert.AreEqual(200, Width(LayoutHarness.FindById(root, "t")!), 1);
     }
 
+    [TestMethod]
+    [Spec("css-tables-3", "#width-distribution-algorithm")]
+    [DataRow("long", "short")]
+    [DataRow("short", "long")]
+    [DataRow("long", "short", "short")]
+    [DataRow("short", "long", "short")]
+    [DataRow("long", "short", "long", "short")]
+    public void AutoWidth_ThatFitsTheContent_DoesntWrapAnyCell(params string[] cells)
+    {
+        var unlimited = LayoutAutoWidthTable(5000, cells);
+
+        var limited = LayoutAutoWidthTable(Width(unlimited) + 1, cells);
+
+        CollectionAssert.AreEqual(CellWidths(unlimited), CellWidths(limited));
+        Assert.AreEqual(Height(unlimited), Height(limited), Delta);
+    }
+
+    [TestMethod]
+    [Spec("css-tables-3", "#width-distribution-algorithm")]
+    [DataRow("long", "short")]
+    [DataRow("long", "medium", "short")]
+    public void MaxWidth_DistributesLikeANarrowContainer(params string[] cells)
+    {
+        var width = Math.Round((Width(LayoutAutoWidthTable(5000, cells)) + Width(LayoutAutoWidthTable(1, cells))) / 2);
+
+        var expected = CellWidths(LayoutAutoWidthTable(width, cells));
+        var actual = CellWidths(LayoutAutoWidthTable(5000, cells, FormattableString.Invariant($"max-width:{width}px")));
+
+        for (var i = 0; i < cells.Length; i++)
+            Assert.AreEqual(expected[i], actual[i], Delta, $"column {i}");
+    }
+
+    [TestMethod]
+    [Spec("css-tables-3", "#width-distribution-algorithm")]
+    [DataRow("long", "short")]
+    [DataRow("long", "medium", "short")]
+    [DataRow("short", "medium", "long")]
+    public void AutoWidth_ThatIsTooNarrow_GrowsTheColumnsInProportionToWhatTheyNeed(params string[] cells)
+    {
+        var unlimited = LayoutAutoWidthTable(5000, cells);
+        var max = CellWidths(unlimited);
+        var min = CellWidths(LayoutAutoWidthTable(1, cells));
+        var containerWidth = (Width(unlimited) + min.Sum()) / 2;
+
+        var table = LayoutAutoWidthTable(containerWidth, cells);
+
+        Assert.AreEqual(containerWidth, Width(table), Delta);
+        var widths = CellWidths(table);
+        var share = (widths.Sum() - min.Sum()) / (max.Sum() - min.Sum());
+        for (var i = 0; i < cells.Length; i++)
+            Assert.AreEqual(min[i] + share * (max[i] - min[i]), widths[i], Delta, $"column {i}");
+    }
+
+    private static CssBox LayoutAutoWidthTable(double containerWidth, string[] cells, string style = "")
+    {
+        var content = cells.Select(cell => cell switch
+        {
+            "long" => "<td>a cell with quite a few words in it, so it can wrap</td>",
+            "medium" => "<td>only some words</td>",
+            _ => "<td>x</td>",
+        });
+        var (root, _) = LayoutHarness.Layout(LayoutHarness.Wrap(FormattableString.Invariant(
+            $"<div style='width:{containerWidth}px'><table id='t' style='{style}'><tr id='r'>{string.Concat(content)}</tr></table></div>")));
+
+        return LayoutHarness.FindById(root, "t")!;
+    }
+
+    private static double[] CellWidths(CssBox table) =>
+        LayoutHarness.FindById(table, "r")!.Boxes.Select(cell => Math.Round(Width(cell), 3)).ToArray();
+
     [Ignore("Gap, see Spec/css-tables-3.yml")]
     [TestMethod]
     [Spec("css-tables-3", "#computing-the-table-width")]
