@@ -876,6 +876,18 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             get { return _fontSize; }
             set
             {
+                // A negative size is invalid, CSS 2.1 §15.7
+                if (value != null && value.StartsWith("-"))
+                    return;
+
+                double? relativeSize = GetRelativeFontSize(value);
+                if (relativeSize.HasValue)
+                {
+                    // Descendants inherit the size itself, the relative value would be applied again in each of them
+                    _fontSize = string.Format(NumberFormatInfo.InvariantInfo, "{0:0.####}pt", relativeSize.Value);
+                    return;
+                }
+
                 string length = RegexParserUtils.Search(RegexParserUtils.CssLength, value);
 
                 if (length != null)
@@ -1725,12 +1737,6 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
                         case CssConstants.XXLarge:
                             fsize = CssConstants.FontSize + 4;
                             break;
-                        case CssConstants.Smaller:
-                            fsize = parentSize - 2;
-                            break;
-                        case CssConstants.Larger:
-                            fsize = parentSize + 2;
-                            break;
                         default:
                             fsize = CssValueParser.ParseLength(FontSize, parentSize, parentSize, GetRootFontSize(), null, true, true);
                             break;
@@ -1885,6 +1891,29 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
                     break;
             }
             return root;
+        }
+
+        /// <summary>
+        /// Gets the size in points of a font-size that is relative to the parent's one, null for any other value.
+        /// </summary>
+        private double? GetRelativeFontSize(string value)
+        {
+            // css-fonts-4 §2.5 suggests a ratio between 1.2 and 1.5, browsers use 1.2
+            const double ratio = 1.2;
+
+            if (string.IsNullOrEmpty(value))
+                return null;
+
+            var isLength = value.EndsWith("%") || new CssLength(value).Unit == CssUnit.Ex || CssValueParser.IsCalcFunction(value);
+            if (!isLength && value != CssConstants.Smaller && value != CssConstants.Larger)
+                return null;
+
+            var parentSize = GetParent() != null ? GetParent().ActualFont.Size : CssConstants.FontSize;
+            if (value == CssConstants.Smaller)
+                return parentSize / ratio;
+            if (value == CssConstants.Larger)
+                return parentSize * ratio;
+            return CssValueParser.ParseLength(value, parentSize, parentSize, GetRootFontSize(), null, true, true);
         }
 
         /// <summary>

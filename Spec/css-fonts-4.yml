@@ -72,7 +72,7 @@ sections:
     status: partial
     gaps:
       - "'xxx-large' and 'math' aren't accepted"
-      - "'larger' and 'smaller' compound in descendants, negative sizes aren't rejected and sizes of 1pt or less become 'medium', see CSS 2.1 15.7"
+      - Sizes of 1pt or less become 'medium', see CSS 2.1 15.7
   '#absolute-size-mapping':
     title: 2.5.1 Absolute Size Keyword Mapping Table
     status: partial

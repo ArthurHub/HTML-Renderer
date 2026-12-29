@@ -136,7 +136,6 @@ sections:
     title: 7.2 Inheritance
     status: partial
     gaps:
-      - A percentage 'font-size' is inherited as the percentage, see CSS 2.1 6.2
       - '''word-spacing'' isn''t inherited, see CSS 2.1 6.2'
   '#defaulting-keywords':
     title: 7.3 Explicit Defaulting

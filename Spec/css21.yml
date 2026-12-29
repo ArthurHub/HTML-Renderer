@@ -81,12 +81,11 @@ sections:
     title: 4.3.2 Lengths
     status: partial
     gaps:
-      - Negative lengths are accepted for width, height, padding, border widths, font-size and line-height instead of being ignored
+      - Negative lengths are accepted for width, height, padding, border widths and line-height instead of being ignored
   syndata.html#percentage-units:
     title: 4.3.3 Percentages
     status: partial
     gaps:
-      - A percentage font-size is inherited as the percentage and applied again in each descendant
       - "A percentage line-height computes to 0 instead of a percentage of the font size, so the line gets the height of 'normal'"
   syndata.html#uri:
     title: 4.3.4 URLs and URIs
@@ -234,7 +233,6 @@ sections:
     title: 6.2 Inheritance
     status: partial
     gaps:
-      - A percentage 'font-size' is inherited as the percentage and compounds, instead of as the computed size
       - "'word-spacing' isn't inherited"
   cascade.html#value-def-inherit:
     title: 6.2.1 The 'inherit' value
@@ -833,8 +831,6 @@ sections:
     title: 15.7 Font size
     status: partial
     gaps:
-      - "'larger' and 'smaller' are inherited as keywords, so they compound in descendants, like percentages"
-      - A negative size isn't rejected, its absolute value is used
       - Sizes of 1pt or less are replaced by 'medium'
   fonts.html#font-shorthand:
     title: 15.8 Shorthand font property

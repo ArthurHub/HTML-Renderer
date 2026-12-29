@@ -83,7 +83,6 @@ public sealed class CascadeTests
 
     // ── 6.2 Inheritance ──────────────────────────────────────────────────
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "cascade.html#inheritance")]
     [Spec("css-cascade-5", "#inheriting")]
