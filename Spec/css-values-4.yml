@@ -89,9 +89,7 @@ sections:
     status: n/a
   '#percentages':
     title: '5.5 Percentages: the <percentage> type'
-    status: partial
-    gaps:
-      - Percentage font sizes are inherited as the percentage, see CSS 2.1 4.3.3
+    status: supported
   '#combine-percentages':
     title: 5.5.1 Computation and Combination of <percentage>
     status: n/a

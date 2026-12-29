@@ -336,17 +336,38 @@ public sealed class FontIntegrationTests
     [TestMethod]
     [Spec("css21", "fonts.html#font-size-props")]
     [Spec("css-fonts-4", "#font-size-prop")]
-    public void LargerAndSmaller_OnAMediumParent_StepOneKeyword()
+    [DataRow(10)]
+    [DataRow(16)]
+    [DataRow(40)]
+    public void LargerAndSmaller_ScaleTheParentSizeByAFixedRatio(int parentSize)
     {
         var (root, _) = LayoutHarness.Layout(LayoutHarness.Wrap(
-            "<div style='font-size:medium'><span id='larger' style='font-size:larger'>x</span><span id='smaller' style='font-size:smaller'>x</span></div>" +
-            "<div id='large' style='font-size:large'>x</div><div id='small' style='font-size:small'>x</div>"));
+            $"<div style='font-size:{parentSize}px'><span id='larger' style='font-size:larger'>x</span><span id='smaller' style='font-size:smaller'>x</span></div>"));
 
-        Assert.AreEqual(LayoutHarness.FindById(root, "large")!.ActualFont.Size, LayoutHarness.FindById(root, "larger")!.ActualFont.Size, Delta);
-        Assert.AreEqual(LayoutHarness.FindById(root, "small")!.ActualFont.Size, LayoutHarness.FindById(root, "smaller")!.ActualFont.Size, Delta);
+        Assert.AreEqual(parentSize * 1.2 * 72 / 96, LayoutHarness.FindById(root, "larger")!.ActualFont.Size, Delta);
+        Assert.AreEqual(parentSize / 1.2 * 72 / 96, LayoutHarness.FindById(root, "smaller")!.ActualFont.Size, Delta);
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
+    [TestMethod]
+    [Spec("css21", "fonts.html#font-size-props")]
+    [Spec("css-fonts-4", "#font-size-prop")]
+    [DataRow("smaller")]
+    [DataRow("larger")]
+    [DataRow("80%")]
+    [DataRow("3ex")]
+    [DataRow("calc(80%)")]
+    [DataRow("max(80%, 50%)")]
+    public void RelativeSize_AppliesOnceInANestedTable(string size)
+    {
+        var (root, _) = LayoutHarness.Layout(LayoutHarness.Wrap(
+            $"<table style='font-size:14px'><tr><td id='outer' style='font-size:{size}'><table><tr><td id='inner'>x</td></tr></table></td></tr></table>"));
+
+        var inner = LayoutHarness.FindById(root, "inner")!;
+        var text = LayoutHarness.Descendants(inner).Append(inner).Single(b => b.Words.Count > 0);
+
+        Assert.AreEqual(LayoutHarness.FindById(root, "outer")!.ActualFont.Size, text.ActualFont.Size, Delta);
+    }
+
     [TestMethod]
     [Spec("css21", "fonts.html#font-size-props")]
     [Spec("css-fonts-4", "#font-size-prop")]
@@ -366,6 +387,22 @@ public sealed class FontIntegrationTests
         var font = FontOf("<div style='font-size:20px'><span id='s' style='font-size:150%'>x</span></div>");
 
         Assert.AreEqual(30 * 72d / 96d, font.Size, Delta);
+    }
+
+    [TestMethod]
+    [Spec("css-fonts-4", "#font-size-prop")]
+    [Spec("css-values-4", "#calc-func")]
+    [DataRow("calc(80%)", 16)]
+    [DataRow("calc(100% - 2px)", 18)]
+    [DataRow("calc(1em + 2px)", 22)]
+    [DataRow("calc(1em + 3pt)", 24)]
+    [DataRow("calc(1rem + 2px)", 12)]
+    public void Calc_RefersToTheParentAndRootSize(string size, double expectedPixels)
+    {
+        var (root, _) = LayoutHarness.Layout(
+            $"<html style='font-size:10px'><body><div style='font-size:20px'><span id='s' style='font-size:{size}'>x</span></div></body></html>");
+
+        Assert.AreEqual(expectedPixels * 72 / 96, LayoutHarness.FindById(root, "s")!.ActualFont.Size, Delta);
     }
 
     [TestMethod]
@@ -398,13 +435,16 @@ public sealed class FontIntegrationTests
         Assert.AreEqual(SixteenPx, font.Size, Delta);
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "fonts.html#font-size-props")]
     [Spec("css-fonts-4", "#font-size-prop")]
-    public void NegativeSize_IsIgnored()
+    [DataRow("-10px")]
+    [DataRow("-3em")]
+    [DataRow("-3ex")]
+    [DataRow("-80%")]
+    public void NegativeSize_IsIgnored(string size)
     {
-        var font = FontOf("<div style='font-size:16px'><span id='s' style='font-size:-10px'>x</span></div>");
+        var font = FontOf($"<div style='font-size:16px'><span id='s' style='font-size:{size}'>x</span></div>");
 
         Assert.AreEqual(SixteenPx, font.Size, Delta);
     }

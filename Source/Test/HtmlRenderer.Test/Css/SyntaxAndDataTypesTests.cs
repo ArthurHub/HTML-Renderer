@@ -447,7 +447,6 @@ public sealed class SyntaxAndDataTypesTests
     }
 
     [TestMethod]
-    [Ignore("Gap, see Spec/css21.yml")]
     [Spec("css21", "syndata.html#percentage-units")]
     [Spec("css-values-4", "#percentages")]
     public void Children_InheritTheComputedFontSizeNotThePercentage()
