@@ -10,6 +10,7 @@
 // - Sun Tsu,
 // "The Art of War"
 
+using System;
 using System.Windows;
 using TheArtOfDev.HtmlRenderer.Core.Utils;
 
@@ -51,7 +52,23 @@ namespace TheArtOfDev.HtmlRenderer.WPF
         /// </summary>
         public T Data
         {
-            get { return _data; }
+            get
+            {
+                // WPF calls a plain RoutedEventHandler without going through InvokeEventHandler
+                HandlerInvoked = true;
+                return _data;
+            }
+        }
+
+        /// <summary>
+        /// Was any handler called, on the control itself or on a parent the event bubbled to.
+        /// </summary>
+        internal bool HandlerInvoked { get; private set; }
+
+        protected override void InvokeEventHandler(Delegate genericHandler, object genericTarget)
+        {
+            HandlerInvoked = true;
+            base.InvokeEventHandler(genericHandler, genericTarget);
         }
 
         public override string ToString()

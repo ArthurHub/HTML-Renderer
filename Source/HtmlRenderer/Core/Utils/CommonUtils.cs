@@ -16,6 +16,8 @@ using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using TheArtOfDev.HtmlRenderer.Adapters.Entities;
 using TheArtOfDev.HtmlRenderer.Core.Network;
 
@@ -95,6 +97,42 @@ namespace TheArtOfDev.HtmlRenderer.Core.Utils
 
         #endregion
 
+
+        /// <summary>
+        /// Starts an html load of a control that nobody awaits. If it fails right away the exception is thrown
+        /// here, otherwise it's thrown on the UI thread once it fails.
+        /// </summary>
+        /// <param name="load">starts the load</param>
+        /// <param name="uiContext">the context of the control's UI thread</param>
+        public static void StartLoad(Func<Task> load, SynchronizationContext uiContext)
+        {
+            var context = SynchronizationContext.Current;
+
+            // UI frameworks may only set their context while the message loop runs. Without it, e.g. before
+            // Application.Run, the load would continue on a thread that isn't allowed to touch the control.
+            var needsContext = context == null || context.GetType() == typeof(SynchronizationContext);
+            if (needsContext)
+                SynchronizationContext.SetSynchronizationContext(uiContext);
+
+            try
+            {
+                var task = load();
+                if (task.IsCompleted)
+                    task.GetAwaiter().GetResult();
+                else
+                    ThrowOnFailure(task);
+            }
+            finally
+            {
+                if (needsContext)
+                    SynchronizationContext.SetSynchronizationContext(context);
+            }
+        }
+
+        private static async void ThrowOnFailure(Task task)
+        {
+            await task;
+        }
 
         /// <summary>
         /// Check if the given char is of Asian range.
