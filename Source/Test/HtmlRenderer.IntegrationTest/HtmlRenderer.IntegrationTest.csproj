@@ -15,6 +15,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\Demo\Common\HtmlRenderer.Demo.Common.csproj" />
         <ProjectReference Include="..\..\HtmlRenderer.WinForms\HtmlRenderer.WinForms.csproj" />
+        <ProjectReference Include="..\..\HtmlRenderer.WPF\HtmlRenderer.WPF.csproj" />
     </ItemGroup>
 
     <ItemGroup>

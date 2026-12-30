@@ -18,8 +18,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using TheArtOfDev.HtmlRenderer.Core;
 using TheArtOfDev.HtmlRenderer.Core.Entities;
+using TheArtOfDev.HtmlRenderer.Core.Utils;
 
 namespace TheArtOfDev.HtmlRenderer.WPF
 {
@@ -79,6 +81,12 @@ namespace TheArtOfDev.HtmlRenderer.WPF
         /// against this field.
         /// </summary>
         private CancellationTokenSource _pendingLoad;
+
+        /// <summary>
+        /// Set by <see cref="OnRenderError(HtmlRenderErrorEventArgs)"/> when there's no <see cref="RenderError"/> handler.
+        /// An override that doesn't call the base method counts as handled.
+        /// </summary>
+        private bool _renderErrorUnhandled;
 
         #endregion
 
@@ -140,6 +148,8 @@ namespace TheArtOfDev.HtmlRenderer.WPF
 
         /// <summary>
         /// Raised when an error occurred during html rendering.<br/>
+        /// If nothing handles it, an html load that fails throws its exception instead. A load can fail right
+        /// when the html is set, so attach the handler first.
         /// </summary>
         public event RoutedEventHandler<HtmlRenderErrorEventArgs> RenderError
         {
@@ -414,10 +424,15 @@ namespace TheArtOfDev.HtmlRenderer.WPF
         /// <summary>
         /// Propagate the Render Error event from root container.
         /// </summary>
+        /// <remarks>
+        /// An override that calls the base method leaves it to the <see cref="RenderError"/> handlers whether the
+        /// error is handled. Without any, a failed html load throws. Don't call the base method to handle it yourself.
+        /// </remarks>
         protected virtual void OnRenderError(HtmlRenderErrorEventArgs e)
         {
-            RoutedEventArgs newEventArgs = new RoutedEventArgs<HtmlRenderErrorEventArgs>(RenderErrorEvent, this, e);
+            var newEventArgs = new RoutedEventArgs<HtmlRenderErrorEventArgs>(RenderErrorEvent, this, e);
             RaiseEvent(newEventArgs);
+            _renderErrorUnhandled = !newEventArgs.HandlerInvoked && !newEventArgs.Handled;
         }
 
         /// <summary>
@@ -483,6 +498,7 @@ namespace TheArtOfDev.HtmlRenderer.WPF
         /// its own) but its post-completion side effects - invalidate, error reporting - are discarded
         /// once it resumes, so only the newest call's results ever reach the control.
         /// </remarks>
+        /// <exception cref="Exception">the load failed and nothing handles <see cref="RenderError"/></exception>
         /// <param name="html">the html to set</param>
         /// <param name="cancellationToken">optional: cancel this specific call without affecting others</param>
         public async Task SetTextAsync(string html, CancellationToken cancellationToken = default)
@@ -497,9 +513,12 @@ namespace TheArtOfDev.HtmlRenderer.WPF
             }
             catch (Exception ex)
             {
-                if (cts == _pendingLoad)
+                if (cts == _pendingLoad && !cts.IsCancellationRequested)
                 {
+                    _renderErrorUnhandled = false;
                     OnRenderError(new HtmlRenderErrorEventArgs(HtmlRenderErrorType.General, "Failed to set html", ex));
+                    if (_renderErrorUnhandled)
+                        throw;
                 }
                 return;
             }
@@ -539,12 +558,12 @@ namespace TheArtOfDev.HtmlRenderer.WPF
                 {
                     var baseCssData = HtmlRender.ParseStyleSheet((string)e.NewValue);
                     control._baseCssData = baseCssData;
-                    _ = control.SetTextAsync(control.Text);
+                    CommonUtils.StartLoad(() => control.SetTextAsync(control.Text), new DispatcherSynchronizationContext(control.Dispatcher));
                 }
                 else if (e.Property == TextProperty)
                 {
                     htmlContainer.ScrollOffset = new Point(0, 0);
-                    _ = control.SetTextAsync((string)e.NewValue);
+                    CommonUtils.StartLoad(() => control.SetTextAsync((string)e.NewValue), new DispatcherSynchronizationContext(control.Dispatcher));
                 }
             }
         }

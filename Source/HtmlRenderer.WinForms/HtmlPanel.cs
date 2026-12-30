@@ -114,6 +114,17 @@ namespace TheArtOfDev.HtmlRenderer.WinForms
         /// </summary>
         private CancellationTokenSource _pendingLoad;
 
+        /// <summary>
+        /// Set by <see cref="OnRenderError(HtmlRenderErrorEventArgs)"/> when there's no <see cref="RenderError"/> handler.
+        /// An override that doesn't call the base method counts as handled.
+        /// </summary>
+        private bool _renderErrorUnhandled;
+
+        /// <summary>
+        /// The context of the UI thread, for starting loads while WinForms doesn't have it set.
+        /// </summary>
+        private readonly SynchronizationContext _uiContext;
+
         #endregion
 
 
@@ -122,6 +133,9 @@ namespace TheArtOfDev.HtmlRenderer.WinForms
         /// </summary>
         public HtmlPanel()
         {
+            // Usually installed by the base constructor, unless AutoInstall is off
+            _uiContext = SynchronizationContext.Current as WindowsFormsSynchronizationContext ?? new WindowsFormsSynchronizationContext();
+
             AutoScroll = true;
             BackColor = SystemColors.Window;
             DoubleBuffered = true;
@@ -158,6 +172,8 @@ namespace TheArtOfDev.HtmlRenderer.WinForms
 
         /// <summary>
         /// Raised when an error occurred during html rendering.<br/>
+        /// If nothing handles it, an html load that fails throws its exception instead. A load can fail right
+        /// when the html is set, so attach the handler first.
         /// </summary>
         public event EventHandler<HtmlRenderErrorEventArgs> RenderError;
 
@@ -322,7 +338,7 @@ namespace TheArtOfDev.HtmlRenderer.WinForms
             {
                 _baseRawCssData = value;
                 _baseCssData = HtmlRender.ParseStyleSheet(value);
-                _ = SetTextAsync(_text);
+                CommonUtils.StartLoad(() => SetTextAsync(_text), _uiContext);
             }
         }
 
@@ -352,7 +368,7 @@ namespace TheArtOfDev.HtmlRenderer.WinForms
                 if (!IsDisposed)
                 {
                     VerticalScroll.Value = VerticalScroll.Minimum;
-                    _ = SetTextAsync(_text);
+                    CommonUtils.StartLoad(() => SetTextAsync(_text), _uiContext);
                 }
             }
         }
@@ -368,6 +384,7 @@ namespace TheArtOfDev.HtmlRenderer.WinForms
         /// its own) but its post-completion side effects - layout, invalidate, error reporting - are
         /// discarded once it resumes, so only the newest call's results ever reach the control.
         /// </remarks>
+        /// <exception cref="Exception">the load failed and nothing handles <see cref="RenderError"/></exception>
         /// <param name="html">the html to set</param>
         /// <param name="cancellationToken">optional: cancel this specific call without affecting others</param>
         public async Task SetTextAsync(string html, CancellationToken cancellationToken = default)
@@ -382,9 +399,12 @@ namespace TheArtOfDev.HtmlRenderer.WinForms
             }
             catch (Exception ex)
             {
-                if (cts == _pendingLoad)
+                if (cts == _pendingLoad && !cts.IsCancellationRequested && !IsDisposed)
                 {
+                    _renderErrorUnhandled = false;
                     OnRenderError(this, new HtmlRenderErrorEventArgs(HtmlRenderErrorType.General, "Failed to set html", ex));
+                    if (_renderErrorUnhandled)
+                        throw;
                 }
                 return;
             }
@@ -694,9 +714,14 @@ namespace TheArtOfDev.HtmlRenderer.WinForms
         /// <summary>
         /// Propagate the Render Error event from root container.
         /// </summary>
+        /// <remarks>
+        /// An override that calls the base method leaves it to the <see cref="RenderError"/> handlers whether the
+        /// error is handled. Without any, a failed html load throws. Don't call the base method to handle it yourself.
+        /// </remarks>
         protected virtual void OnRenderError(HtmlRenderErrorEventArgs e)
         {
             var handler = RenderError;
+            _renderErrorUnhandled = handler == null;
             if (handler != null)
                 handler(this, e);
         }
