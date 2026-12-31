@@ -597,7 +597,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
         /// <param name="lineBox"></param>
         private static void ApplyHorizontalAlignment(RGraphics g, CssLineBox lineBox)
         {
-            switch (lineBox.OwnerBox.TextAlign)
+            switch (ToPhysicalTextAlign(lineBox.OwnerBox))
             {
                 case CssConstants.Right:
                     ApplyRightAlignment(g, lineBox);
@@ -611,6 +611,21 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
                 default:
                     ApplyLeftAlignment(g, lineBox);
                     break;
+            }
+        }
+
+        // CSS Text 3 §6.1. The initial value isn't resolved, it's an empty string and acts as left.
+        private static string ToPhysicalTextAlign(CssBox box)
+        {
+            var isRtl = box.Direction == CssConstants.Rtl;
+            switch (box.TextAlign)
+            {
+                case CssConstants.Start:
+                    return isRtl ? CssConstants.Right : CssConstants.Left;
+                case CssConstants.End:
+                    return isRtl ? CssConstants.Left : CssConstants.Right;
+                default:
+                    return box.TextAlign;
             }
         }
 
