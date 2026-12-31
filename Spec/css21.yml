@@ -124,9 +124,7 @@ sections:
     status: supported
   selector.html#selector-syntax:
     title: 5.2 Selector syntax
-    status: partial
-    gaps:
-      - "Combinator chains don't backtrack: '.a > div span' fails when only an outer div is the child of .a"
+    status: supported
   selector.html#grouping:
     title: 5.2.1 Grouping
     status: supported
