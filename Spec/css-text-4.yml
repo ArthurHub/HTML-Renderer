@@ -164,7 +164,6 @@ sections:
     gaps:
       - A <string> is rejected
       - "match-parent and justify-all are applied like in css-text-3 #text-align-property"
-      - The initial value acts as left also when direction is rtl, see CSS 2.1 16.2
   '#character-alignment':
     title: 7.2 Character-based Alignment in a Table Column
     status: unsupported
@@ -261,7 +260,7 @@ sections:
     status: partial
     gaps:
       - A text-indent with hanging or each-line is dropped
-      - "The gaps of CSS 2.1 16.1 apply: percentages, anonymous blocks, rtl and inline-blocks"
+      - "The gaps of CSS 2.1 16.1 apply: percentages, anonymous blocks and inline-blocks"
   '#hanging':
     title: 9.2 Hanging Glyphs
     status: unsupported
@@ -272,4 +271,4 @@ sections:
     title: 9.3 Bidirectionality and Line Boxes
     status: partial
     gaps:
-      - In rtl text-indent is applied at the left edge, see CSS 2.1 16.1
+      - A line that's too wide sticks out on the right also in rtl

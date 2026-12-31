@@ -846,13 +846,11 @@ sections:
     gaps:
       - A percentage resolves against the block's own width instead of the containing block's width
       - An anonymous block that isn't the first child is indented too
-      - In right-to-left text the indentation is applied at the left edge
       - The first line of an inline-block isn't indented
   text.html#alignment-prop:
     title: 16.2 Alignment
     status: partial
     gaps:
-      - "The initial value acts as 'left' also when 'direction' is 'rtl'"
       - "'justify' stretches preserved white space in 'pre' and 'pre-wrap' text"
       - "'justify' also stretches within a word that is split by an inline element or after a hyphen, e.g. HTML<b>rend</b>erer and non-public"
   text.html#decoration:
