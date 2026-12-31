@@ -376,7 +376,7 @@ sections:
     title: 9.2.4 The 'display' property
     status: partial
     gaps:
-      - "'display: none' on a table row or row group is ignored, the row is still laid out and painted"
+      - "'display: none' on a table cell, row or row group is ignored, it's still laid out and painted"
   visuren.html#positioning-scheme:
     title: 9.3 Positioning schemes
     status: partial
