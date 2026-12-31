@@ -148,7 +148,6 @@ sections:
     status: partial
     gaps:
       - In rtl an over-constrained block ignores margin-right instead of margin-left, see CSS 2.1 10.3.3
-      - The initial text-align acts as left in rtl, see CSS 2.1 16.2
   '#line-mappings':
     title: 7.5 Line-Relative Mappings
     status: supported

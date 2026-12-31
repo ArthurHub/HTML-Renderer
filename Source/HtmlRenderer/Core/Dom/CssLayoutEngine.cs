@@ -598,6 +598,10 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
         /// <param name="lineBox"></param>
         private static void ApplyHorizontalAlignment(RGraphics g, CssLineBox lineBox)
         {
+            // FlowBox indents the first line on the left, in rtl GetFreeSpace takes the indent off the right (CSS 2.1 §16.1)
+            if (lineBox.OwnerBox.Direction == CssConstants.Rtl)
+                ShiftLine(lineBox, -GetTextIndent(lineBox));
+
             switch (ToPhysicalTextAlign(lineBox.OwnerBox))
             {
                 case CssConstants.Right:
@@ -615,12 +619,13 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             }
         }
 
-        // CSS Text 3 §6.1. The initial value isn't resolved, it's an empty string and acts as left.
+        // CSS Text 3 §6.1. The initial value is start, but it's stored as an empty string.
         private static string ToPhysicalTextAlign(CssBox box)
         {
             var isRtl = box.Direction == CssConstants.Rtl;
             switch (box.TextAlign)
             {
+                case "":
                 case CssConstants.Start:
                     return isRtl ? CssConstants.Right : CssConstants.Left;
                 case CssConstants.End:
@@ -891,9 +896,18 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             var block = line.OwnerBox;
             var right = block.ActualRight - block.ActualPaddingRight - block.ActualBorderRightWidth;
 
-            var lastWord = line.Words[line.Words.Count - 1];
+            // ApplyRightToLeft mirrors the words afterwards, so in rtl the first one ends up at the right edge
+            var isRtl = block.Direction == CssConstants.Rtl;
+            var edgeWord = line.Words[isRtl ? 0 : line.Words.Count - 1];
+            if (isRtl)
+                right -= GetTextIndent(line);
 
-            return right - lastWord.Right - GetEndSpacing(line, lastWord);
+            return right - line.Words[line.Words.Count - 1].Right - GetEndSpacing(line, edgeWord);
+        }
+
+        private static double GetTextIndent(CssLineBox line)
+        {
+            return line == line.OwnerBox.LineBoxes[0] ? line.OwnerBox.ActualTextIndent : 0;
         }
 
         /// <summary>

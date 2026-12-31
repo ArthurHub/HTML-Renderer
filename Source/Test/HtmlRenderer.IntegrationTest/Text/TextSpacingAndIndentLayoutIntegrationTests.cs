@@ -165,7 +165,21 @@ public sealed class TextSpacingAndIndentLayoutIntegrationTests
         Assert.AreEqual(0, cc.Left, 1);
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
+    [TestMethod]
+    [Spec("css21", "text.html#indentation-prop")]
+    [Spec("css-text-3", "#text-indent-property")]
+    [Spec("css-text-4", "#text-indent-property")]
+    [Spec("css-text-3", "#bidi-linebox")]
+    [Spec("css-text-4", "#bidi-linebox")]
+    public void TextIndent_InRtlWithLeftAlignment_LeavesTheTextAtTheLeftEdge()
+    {
+        var (root, _) = LayoutHarness.Layout(LayoutHarness.Wrap(
+            "<p id='p' dir='rtl' style='margin:0;text-indent:40px;width:200px;text-align:left'>hi</p>"));
+        var word = AllWords(LayoutHarness.FindById(root, "p")!).Single();
+
+        Assert.AreEqual(0, word.Left, 1);
+    }
+
     [TestMethod]
     [Spec("css21", "text.html#indentation-prop")]
     [Spec("css-text-3", "#text-indent-property")]

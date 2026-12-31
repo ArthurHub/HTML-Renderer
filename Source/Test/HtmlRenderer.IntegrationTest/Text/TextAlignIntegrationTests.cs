@@ -164,7 +164,6 @@ public sealed class TextAlignIntegrationTests
         Assert.AreEqual(left, 200 - right, Delta);
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "text.html#alignment-prop")]
     [Spec("css-text-3", "#text-align-property")]
@@ -235,6 +234,19 @@ public sealed class TextAlignIntegrationTests
 
     [TestMethod]
     [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css-text-3", "#text-align-property")]
+    [Spec("css-text-4", "#text-align-property")]
+    public void InitialValue_InRtl_AlignsEveryLineRight()
+    {
+        var lines = Lines("<p id='p' dir='rtl' style='margin:0;width:60px'>AAA BBB CCC DDD</p>");
+
+        Assert.IsGreaterThan(1, lines.Count);
+        foreach (var line in lines)
+            Assert.AreEqual(60, line.Max(w => w.Right), Delta);
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
     [Spec("css21", "visuren.html#inline-formatting")]
     [DataRow("left")]
     public void WrappedLines_InAPaddedBlock_StartAtTheContentEdge(string align)
@@ -244,6 +256,17 @@ public sealed class TextAlignIntegrationTests
         Assert.IsGreaterThan(2, lines.Count);
         foreach (var line in lines)
             Assert.AreEqual(35, line.Min(w => w.Left), Delta);
+    }
+
+    [Ignore("Gap, see Spec/css-text-3.yml")]
+    [TestMethod]
+    [Spec("css-text-3", "#bidi-linebox")]
+    [Spec("css-text-4", "#bidi-linebox")]
+    public void WordWiderThanTheLine_InRtl_SticksOutOnTheLeft()
+    {
+        var word = Words("<p id='p' dir='rtl' style='margin:0;width:40px'>aaaaaaaaaaaaaaaaaaaa</p>").Single();
+
+        Assert.AreEqual(40, word.Right, Delta);
     }
 
     private static List<List<CssRect>> Lines(string bodyHtml)
