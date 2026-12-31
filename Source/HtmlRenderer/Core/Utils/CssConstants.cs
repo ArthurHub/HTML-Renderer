@@ -26,6 +26,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Utils
         public const string Blink = "blink";
         public const string Block = "block";
         public const string Contents = "contents";
+        public const string End = "end";
         public const string InlineBlock = "inline-block";
         public const string Bold = "bold";
         public const string Bolder = "bolder";
@@ -35,6 +36,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Utils
         public const string KeepAll = "keep-all";
         public const string Center = "center";
         public const string Collapse = "collapse";
+        public const string Start = "start";
         public const string UltraCondensed = "ultra-condensed";
         public const string ExtraCondensed = "extra-condensed";
         public const string Condensed = "condensed";

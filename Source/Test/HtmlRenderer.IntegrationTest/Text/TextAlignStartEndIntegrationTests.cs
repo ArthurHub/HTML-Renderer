@@ -28,12 +28,12 @@ public sealed class TextAlignStartEndIntegrationTests
         Assert.AreEqual(p.ClientLeft, word.Left, Delta);
     }
 
-    [Ignore("Gap, see Spec/css-text-3.yml")]
     [TestMethod]
     [Spec("css-text-3", "#text-align-property")]
     [Spec("css-text-4", "#text-align-property")]
     [Spec("css-text-3", "#bidi-linebox")]
     [Spec("css-text-4", "#bidi-linebox")]
+    [Spec("css-logical-1", "#text-align")]
     public void Start_InRtlBlock_PacksTextAgainstTheRightEdge()
     {
         var html = LayoutHarness.Wrap("<p id='p' dir='rtl' style='text-align: start; width: 200px'>hi</p>");
@@ -45,10 +45,25 @@ public sealed class TextAlignStartEndIntegrationTests
         Assert.AreEqual(p.ClientRight, word.Right, Delta);
     }
 
-    [Ignore("Gap, see Spec/css-text-3.yml")]
     [TestMethod]
     [Spec("css-text-3", "#text-align-property")]
     [Spec("css-text-4", "#text-align-property")]
+    [Spec("css-logical-1", "#text-align")]
+    public void End_InATableCell_PacksTextAgainstTheRightEdge()
+    {
+        var html = LayoutHarness.Wrap("<table><tr><td id='td' style='text-align: end; width: 200px'>hi</td></tr></table>");
+
+        var (root, _) = LayoutHarness.Layout(html);
+        var td = LayoutHarness.FindById(root, "td")!;
+        var word = FirstWord(td);
+
+        Assert.AreEqual(td.ClientRight, word.Right, Delta);
+    }
+
+    [TestMethod]
+    [Spec("css-text-3", "#text-align-property")]
+    [Spec("css-text-4", "#text-align-property")]
+    [Spec("css-logical-1", "#text-align")]
     public void End_InLtrBlock_PacksTextAgainstTheRightEdge()
     {
         var html = LayoutHarness.Wrap("<p id='p' style='text-align: end; width: 200px'>hi</p>");
