@@ -648,28 +648,32 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
                 if (startIdx < _text.Length)
                 {
                     var endIdx = startIdx;
-                    while (endIdx < _text.Length && char.IsWhiteSpace(_text[endIdx]) && _text[endIdx] != '\n')
+                    while (endIdx < _text.Length && CommonUtils.IsWhiteSpace(_text[endIdx]) && _text[endIdx] != '\n')
                         endIdx++;
 
                     if (endIdx > startIdx)
                     {
                         if (preserveSpaces)
-                            _boxWords.Add(new CssRectWord(this, HtmlUtils.DecodeHtml(_text.Substring(startIdx, endIdx - startIdx)), false, false));
+                            _boxWords.Add(new CssRectWord(this, _text.Substring(startIdx, endIdx - startIdx), false, false));
                     }
                     else
                     {
                         endIdx = startIdx;
-                        while (endIdx < _text.Length && !char.IsWhiteSpace(_text[endIdx]) && _text[endIdx] != '-' && WordBreak != CssConstants.BreakAll && !CommonUtils.IsAsianCharecter(_text[endIdx]))
+                        while (endIdx < _text.Length && !CommonUtils.IsWhiteSpace(_text[endIdx]) && !IsBreakAllowedAfter(endIdx))
                             endIdx++;
 
-                        if (endIdx < _text.Length && (_text[endIdx] == '-' || WordBreak == CssConstants.BreakAll || CommonUtils.IsAsianCharecter(_text[endIdx])))
+                        if (endIdx < _text.Length && IsBreakAllowedAfter(endIdx))
+                            endIdx++;
+
+                        // A line never breaks before one of these spaces, a run of them stays with the word
+                        while (endIdx < _text.Length && CommonUtils.IsBreakableFixedWidthSpace(_text[endIdx]))
                             endIdx++;
 
                         if (endIdx > startIdx)
                         {
-                            var hasSpaceBefore = !preserveSpaces && (startIdx > 0 && _boxWords.Count == 0 && char.IsWhiteSpace(_text[startIdx - 1]));
-                            var hasSpaceAfter = !preserveSpaces && (endIdx < _text.Length && char.IsWhiteSpace(_text[endIdx]));
-                            _boxWords.Add(new CssRectWord(this, HtmlUtils.DecodeHtml(_text.Substring(startIdx, endIdx - startIdx)), hasSpaceBefore, hasSpaceAfter));
+                            var hasSpaceBefore = !preserveSpaces && (startIdx > 0 && _boxWords.Count == 0 && CommonUtils.IsWhiteSpace(_text[startIdx - 1]));
+                            var hasSpaceAfter = !preserveSpaces && (endIdx < _text.Length && CommonUtils.IsWhiteSpace(_text[endIdx]));
+                            _boxWords.Add(new CssRectWord(this, _text.Substring(startIdx, endIdx - startIdx), hasSpaceBefore, hasSpaceAfter));
                         }
                     }
 
@@ -684,6 +688,22 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
                     startIdx = endIdx;
                 }
             }
+        }
+
+        /// <summary>
+        /// Whether a line can break after the character at <paramref name="index"/>. A no-break space holds on to
+        /// both neighbors, except for a hyphen or a fixed-width space before it (UAX #14, LB12 and LB12a).
+        /// </summary>
+        private bool IsBreakAllowedAfter(int index)
+        {
+            var ch = _text[index];
+            if (ch == '-' || CommonUtils.IsBreakableFixedWidthSpace(ch))
+                return true;
+
+            if (CommonUtils.IsNoBreakSpace(ch) || (index + 1 < _text.Length && CommonUtils.IsNoBreakSpace(_text[index + 1])))
+                return false;
+
+            return WordBreak == CssConstants.BreakAll || CommonUtils.IsAsianCharecter(ch);
         }
 
         /// <summary>

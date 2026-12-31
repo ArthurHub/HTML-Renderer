@@ -5,9 +5,8 @@ using TheArtOfDev.HtmlRenderer.Core.Dom;
 namespace HtmlRenderer.IntegrationTest.Text;
 
 /// <summary>
-/// Character references as they end up in the rendered words. The text is decoded once by the tokenizer and
-/// a second time when it's split into words, so an escaped reference such as <c>&amp;amp;lt;</c> doesn't
-/// survive as literal text.
+/// Character references as they end up in the rendered words. Only the tokenizer decodes them, so an escaped
+/// reference such as <c>&amp;amp;lt;</c> stays literal text.
 /// </summary>
 [DoNotParallelize]
 [TestClass]
@@ -15,7 +14,6 @@ public sealed class HtmlEntityDecodingIntegrationTests
 {
     #region Double-Escaped Entities (Should Render as Literal Entity References)
 
-    [Ignore("Gap, see Spec/html.yml")]
     [TestMethod]
     [Spec("html", "parsing.html#character-reference-state")]
     public void DoubleEscapedNbsp_RendersAsLiteralEntityReference()
@@ -26,7 +24,6 @@ public sealed class HtmlEntityDecodingIntegrationTests
         Assert.IsTrue(AllWords(p).Any(w => w.Text == "&nbsp;"));
     }
 
-    [Ignore("Gap, see Spec/html.yml")]
     [TestMethod]
     [Spec("html", "parsing.html#character-reference-state")]
     public void DoubleEscapedAmp_RendersAsLiteralEntityReference()
@@ -37,7 +34,6 @@ public sealed class HtmlEntityDecodingIntegrationTests
         Assert.IsTrue(AllWords(p).Any(w => w.Text == "&amp;"));
     }
 
-    [Ignore("Gap, see Spec/html.yml")]
     [TestMethod]
     [Spec("html", "parsing.html#character-reference-state")]
     public void DoubleEscapedLt_RendersAsLiteralEntityReference()
@@ -48,7 +44,6 @@ public sealed class HtmlEntityDecodingIntegrationTests
         Assert.IsTrue(AllWords(p).Any(w => w.Text == "&lt;"));
     }
 
-    [Ignore("Gap, see Spec/html.yml")]
     [TestMethod]
     [Spec("html", "parsing.html#character-reference-state")]
     public void DoubleEscapedNumericEntity_RendersAsLiteralEntityReference()
@@ -63,7 +58,6 @@ public sealed class HtmlEntityDecodingIntegrationTests
 
     #region Single-Escaped Entities (Should Render as Decoded Characters)
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "text.html#white-space-model")]
     [Spec("css-text-3", "#white-space-phase-1")]
@@ -110,7 +104,6 @@ public sealed class HtmlEntityDecodingIntegrationTests
 
     #region Code Blocks and Pre Elements
 
-    [Ignore("Gap, see Spec/html.yml")]
     [TestMethod]
     [Spec("html", "parsing.html#character-reference-state")]
     public void DoubleEscapedEntitiesInCodeBlock_RenderCorrectly()
@@ -121,7 +114,6 @@ public sealed class HtmlEntityDecodingIntegrationTests
         Assert.AreEqual("Use &nbsp; for spaces", JoinWordsNormal(c));
     }
 
-    [Ignore("Gap, see Spec/html.yml")]
     [TestMethod]
     [Spec("html", "parsing.html#character-reference-state")]
     public void DoubleEscapedEntitiesInPreElement_RenderCorrectly()
@@ -132,7 +124,6 @@ public sealed class HtmlEntityDecodingIntegrationTests
         Assert.AreEqual("&lt;html&gt;", JoinWordsPre(p));
     }
 
-    [Ignore("Gap, see Spec/html.yml")]
     [TestMethod]
     [Spec("html", "parsing.html#character-reference-state")]
     public void MixedEntitiesInParagraph_RenderCorrectly()
@@ -174,11 +165,21 @@ public sealed class HtmlEntityDecodingIntegrationTests
         Assert.IsTrue(afterBox.Text!.Contains('>'));
     }
 
+    [TestMethod]
+    public void CssContentThatLooksLikeAReference_RendersLiterally()
+    {
+        const string html = "<html><head><style>p::before { content: \"&lt;\"; }</style></head>" +
+                             "<body><p id='p'>text</p></body></html>";
+        var (root, _) = LayoutHarness.Layout(html);
+        var p = LayoutHarness.FindById(root, "p")!;
+
+        Assert.AreEqual("&lt;", AllWords(p).First().Text);
+    }
+
     #endregion
 
     #region Edge Cases
 
-    [Ignore("Gap, see Spec/html.yml")]
     [TestMethod]
     [Spec("html", "parsing.html#character-reference-state")]
     public void WhitespacePreservation_WithEntities()
@@ -190,7 +191,6 @@ public sealed class HtmlEntityDecodingIntegrationTests
         Assert.AreEqual("&nbsp;  test", JoinWordsPre(p));
     }
 
-    [Ignore("Gap, see Spec/html.yml")]
     [TestMethod]
     [Spec("html", "parsing.html#character-reference-state")]
     public void MultipleDoubleEscapedEntities_InSentence()
@@ -202,7 +202,6 @@ public sealed class HtmlEntityDecodingIntegrationTests
         Assert.AreEqual("Entities: &lt;, &gt;, &amp;, &nbsp;", JoinWordsNormal(p));
     }
 
-    [Ignore("Gap, see Spec/html.yml")]
     [TestMethod]
     [Spec("html", "parsing.html#character-reference-state")]
     public void TripleEscapedEntity_RendersWithTwoLevels()

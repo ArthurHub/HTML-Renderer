@@ -272,19 +272,17 @@ public sealed class WhiteSpaceLayoutIntegrationTests
         Assert.AreEqual(eightSpaces.Width, b.Left, 1);
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "text.html#white-space-model")]
     [Spec("css-text-3", "#white-space-phase-1")]
     [Spec("css-text-4", "#white-space-phase-1")]
     public void NoBreakSpaces_ArentCollapsed()
     {
-        var expected = GapBetween("<p id='p' style='margin:0'>A B</p>", "A", "B");
+        var expected = TextWidth("<p id='p' style='margin:0'>A&nbsp;B</p>");
 
-        Assert.IsTrue(GapBetween("<p id='p' style='margin:0'>A  B</p>", "A", "B") > expected + 1);
+        Assert.IsTrue(TextWidth("<p id='p' style='margin:0'>A&nbsp;&nbsp;B</p>") > expected + 1);
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "text.html#white-space-model")]
     [Spec("css-text-3", "#white-space-phase-1")]
@@ -316,7 +314,6 @@ public sealed class WhiteSpaceLayoutIntegrationTests
         Assert.IsTrue(height >= 0 && height <= 0.5);
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "text.html#white-space-model")]
     [Spec("css-text-3", "#white-space-phase-1")]
@@ -330,7 +327,7 @@ public sealed class WhiteSpaceLayoutIntegrationTests
         var (spaceRoot, _) = LayoutHarness.Layout(LayoutHarness.Wrap("<p id='p' style='width:15px'>10 km</p>"));
         var pSpace = LayoutHarness.FindById(spaceRoot, "p")!;
 
-        Assert.AreEqual(1, pNbsp.LineBoxes.Count);
+        Assert.AreEqual(1, LinesWithWordContent(pNbsp));
         Assert.IsTrue(pSpace.LineBoxes.Count > 1,
             "expected ordinary space to still allow wrapping, for contrast with nbsp");
     }
@@ -383,7 +380,6 @@ public sealed class WhiteSpaceLayoutIntegrationTests
         Assert.IsTrue(words.Any(w => w.Text == "ö"));
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "text.html#ctrlchars")]
     [Spec("css-text-3", "#white-space-processing")]
@@ -417,6 +413,78 @@ public sealed class WhiteSpaceLayoutIntegrationTests
         Assert.IsTrue(LinesWithWordContent(pBreakAll) > 1, "expected break-all to force a mid-word break");
     }
 
+    [TestMethod]
+    [Spec("css21", "text.html#white-space-model")]
+    [Spec("css-text-3", "#white-space-phase-1")]
+    [Spec("css-text-4", "#white-space-phase-1")]
+    [DataRow("&emsp;")]
+    [DataRow("&ensp;")]
+    [DataRow("&thinsp;")]
+    [DataRow("&#x3000;")]
+    public void FixedWidthSpaces_KeepTheirWidthAndAllowALineBreak(string space)
+    {
+        var one = TextWidth($"<p id='p' style='margin:0'>A{space}B</p>");
+        var two = TextWidth($"<p id='p' style='margin:0'>A{space}{space}B</p>");
+        var narrow = Words($"<p id='p' style='margin:0;width:1px'>A{space}B</p>");
+
+        Assert.IsTrue(two > one + 1, $"one: {one}, two: {two}");
+        Assert.IsTrue(narrow.Last().Top > narrow.First().Top);
+    }
+
+    [TestMethod]
+    [Spec("css-text-3", "#white-space-phase-1")]
+    [Spec("css-text-4", "#white-space-phase-1")]
+    [DataRow("A&emsp;&emsp;B")]
+    [DataRow("A-&emsp;B")]
+    public void FixedWidthSpaces_DontStartTheNextLine(string text)
+    {
+        var words = Words($"<p id='p' style='margin:0;width:1px'>{text}</p>");
+
+        Assert.AreEqual(2, words.Count);
+        Assert.AreEqual("B", words[1].Text);
+    }
+
+    [Ignore("Gap, see Spec/css-text-3.yml")]
+    [TestMethod]
+    [Spec("css-text-3", "#white-space-phase-2")]
+    [Spec("css-text-4", "#white-space-phase-2")]
+    public void FixedWidthSpace_HangsAtTheEndOfTheLine()
+    {
+        var width = Words("<p id='p' style='margin:0'>AA BBBB</p>").Last().Right;
+        var words = Words($"<p id='p' style='margin:0;width:{(width + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)}px'>AA BBBB&emsp;CC</p>");
+
+        Assert.AreEqual(words[0].Top, words[1].Top);
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#white-space-model")]
+    [Spec("css-text-3", "#white-space-phase-1")]
+    [Spec("css-text-4", "#white-space-phase-1")]
+    [DataRow("&nbsp;")]
+    [DataRow("&#x2007;")]
+    [DataRow("&#x202F;")]
+    public void NoBreakSpaces_KeepTheWordTogether(string space)
+    {
+        var words = Words($"<p id='p' style='margin:0;width:1px'>A{space}B</p>");
+
+        Assert.AreEqual(1, words.Count);
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#white-space-model")]
+    [Spec("css-text-3", "#line-break-details")]
+    [Spec("css-text-4", "#line-break-details")]
+    [DataRow("\u7B2C&nbsp;5&nbsp;\u7AE0", "normal", 1)]
+    [DataRow("a&nbsp;b", "break-all", 1)]
+    [DataRow("ab&nbsp;cd", "break-all", 3)]
+    [DataRow("a-&nbsp;b", "normal", 2)]
+    public void NoBreakSpace_HoldsOnToItsNeighbors(string text, string wordBreak, int expectedWords)
+    {
+        var words = Words($"<p id='p' style='margin:0;width:1px;word-break:{wordBreak}'>{text}</p>");
+
+        Assert.AreEqual(expectedWords, words.Count);
+    }
+
     private static int LinesWithWordContent(CssBox box) =>
         box.LineBoxes.Count(lb => lb.Words.Any(w => !string.IsNullOrEmpty(w.Text)));
 
@@ -427,6 +495,12 @@ public sealed class WhiteSpaceLayoutIntegrationTests
     }
 
     private static double GapBetween(string bodyHtml, string first, string second) => Gap(Words(bodyHtml), first, second);
+
+    private static double TextWidth(string bodyHtml)
+    {
+        var words = Words(bodyHtml);
+        return words.Last().Right - words.First().Left;
+    }
 
     private static double Gap(IEnumerable<CssRect> words, string first, string second)
     {

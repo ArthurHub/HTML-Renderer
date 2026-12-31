@@ -165,7 +165,6 @@ public sealed class TokenizationTests
     }
 
     [TestMethod]
-    [Ignore("Gap, see Spec/html.yml")]
     [Spec("html", "parsing.html#rawtext-state")]
     public void Rawtext_RendersReferencesLiterally()
     {

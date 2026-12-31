@@ -58,6 +58,35 @@ public sealed class UserInteractionTests
     }
 
     [TestMethod]
+    public void SelectedText_HasNormalSpacesInsteadOfNoBreakSpaces()
+    {
+        var (_, container) = LayoutHarness.Layout(LayoutHarness.Wrap("<p>10&nbsp;km</p>"));
+
+        container.HandleKeyDown(new MockControl(container.Adapter), new RKeyEvent(true, true, false));
+
+        Assert.AreEqual("10 km", container.SelectedText);
+    }
+
+    [TestMethod]
+    [DataRow("<p>&lt;b&gt; &amp;lt;</p>")]
+    [DataRow("<xmp>&lt; <b> &amp;</xmp>")]
+    public void GetHtml_WritesTextThatParsesToTheSameText(string html)
+    {
+        var (_, container) = LayoutHarness.Layout(LayoutHarness.Wrap(html));
+
+        StringAssert.Contains(System.Text.RegularExpressions.Regex.Replace(container.GetHtml(), " style=\"[^\"]*\"", ""), html);
+    }
+
+    [TestMethod]
+    public void GetHtml_DoesntEscapeRawTextInAnAnonymousBlock()
+    {
+        var (_, container) = LayoutHarness.Layout(
+            "<html><head><style>xmp { display: block } xmp::before { content: 'Code'; display: block }</style></head><body><xmp>a &lt; b</xmp></body></html>");
+
+        StringAssert.Contains(container.GetHtml(), "a &lt; b</xmp>");
+    }
+
+    [TestMethod]
     [Ignore("Gap, see Spec/html.yml")]
     [Spec("html", "interaction.html#the-autofocus-attribute")]
     public void Autofocus_FocusesTheElement()

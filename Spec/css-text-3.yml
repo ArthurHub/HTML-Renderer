@@ -34,8 +34,6 @@ sections:
   '#white-space-processing':
     title: 4 White Space Processing & Control Characters
     status: partial
-    gaps:
-      - Control characters such as U+000B are treated as white space instead of being rendered, see CSS 2.1 16.6.3
   '#white-space-rules':
     title: 4.1 The White Space Processing Rules
     status: partial
@@ -44,12 +42,12 @@ sections:
     status: partial
     gaps:
       - A space following another space isn't removed when an element boundary is between them, see CSS 2.1 16.6.1
-      - U+00A0 is collapsed and breakable like a space, see CSS 2.1 16.6.1
   '#white-space-phase-2':
     title: '4.1.2 Phase II: Trimming and Positioning'
     status: partial
     gaps:
       - Preserved tabs are as wide as their glyph instead of reaching the next tab stop
+      - Fixed-width spaces such as U+2003 don't hang at the end of the line, their width counts when the line is wrapped
   '#line-break-transform':
     title: 4.1.3 Segment Break Transformation Rules
     status: supported
