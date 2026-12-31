@@ -1159,7 +1159,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Parse
                 if (childBox.Text != null)
                 {
                     // is the box has text
-                    var keepBox = !string.IsNullOrWhiteSpace(childBox.Text);
+                    var keepBox = childBox.Text.Length > 0 && !CommonUtils.IsNonEmptyWhitespace(childBox.Text);
 
                     // is the box a "br" element (its Text is a forced "\n" line break, not real content)
                     keepBox = keepBox || childBox.IsBrElement;

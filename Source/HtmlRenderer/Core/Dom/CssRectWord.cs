@@ -10,6 +10,8 @@
 // - Sun Tsu,
 // "The Art of War"
 
+using TheArtOfDev.HtmlRenderer.Core.Utils;
+
 namespace TheArtOfDev.HtmlRenderer.Core.Dom
 {
     /// <summary>
@@ -78,7 +80,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             {
                 foreach (var c in Text)
                 {
-                    if (!char.IsWhiteSpace(c))
+                    if (!CommonUtils.IsWhiteSpace(c))
                         return false;
                 }
                 return true;

@@ -14,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading;
@@ -145,14 +146,36 @@ namespace TheArtOfDev.HtmlRenderer.Core.Utils
         }
 
         /// <summary>
-        /// Check if the given string is non-empty and contains only whitespace characters.<br/>
-        /// Unlike <see cref="string.IsNullOrWhiteSpace"/>, this returns false for an empty string.
+        /// Whether <paramref name="ch"/> is white space that CSS collapses (CSS Text 3 §4.1).
+        /// <see cref="char.IsWhiteSpace(char)"/> also covers no-break and fixed-width spaces, which keep their width.
+        /// </summary>
+        public static bool IsWhiteSpace(char ch)
+        {
+            return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f';
+        }
+
+        /// <summary>
+        /// Whether <paramref name="ch"/> is a space that never collapses but allows a line break after it, e.g.
+        /// an em space. A no-break space doesn't.
+        /// </summary>
+        public static bool IsBreakableFixedWidthSpace(char ch)
+        {
+            return ch > '\u00FF' && !IsNoBreakSpace(ch) && char.GetUnicodeCategory(ch) == UnicodeCategory.SpaceSeparator;
+        }
+
+        public static bool IsNoBreakSpace(char ch)
+        {
+            return ch == '\u00A0' || ch == '\u2007' || ch == '\u202F';
+        }
+
+        /// <summary>
+        /// Check if the given string is non-empty and contains only white space that CSS collapses.
         /// </summary>
         /// <param name="s">the string to check</param>
         /// <returns>true - non-empty and all whitespace, false - otherwise</returns>
         public static bool IsNonEmptyWhitespace(string s)
         {
-            return s.Length > 0 && string.IsNullOrWhiteSpace(s);
+            return s.Length > 0 && s.All(IsWhiteSpace);
         }
 
         /// <summary>

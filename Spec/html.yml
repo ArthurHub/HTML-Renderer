@@ -1585,9 +1585,7 @@ sections:
     status: supported
   parsing.html#rawtext-state:
     title: 13.2.5.3 RAWTEXT state
-    status: partial
-    gaps:
-      - Character references in RAWTEXT (xmp, iframe, noembed, noframes) are decoded when the text is split into words
+    status: supported
   parsing.html#script-data-state:
     title: 13.2.5.4 Script data state
     status: supported
@@ -1811,9 +1809,7 @@ sections:
     status: supported
   parsing.html#character-reference-state:
     title: 13.2.5.77 Character reference state
-    status: partial
-    gaps:
-      - Text is decoded a second time when it's split into words, so &amp;lt; renders as < instead of &lt;
+    status: supported
   parsing.html#named-character-reference-state:
     title: 13.2.5.78 Named character reference state
     status: supported

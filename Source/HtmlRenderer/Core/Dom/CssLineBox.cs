@@ -211,16 +211,27 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             var word = _words[index];
 
             return previous.HasSpaceAfter || word.HasSpaceBefore || _wordsAfterSpace.Contains(index)
-                   || IsIdeograph(previous) || IsIdeograph(word);
+                   || EndsWithIdeograph(previous) || StartsWithIdeograph(word);
         }
 
-        // Every ideograph is a word of its own. So is every Hangul syllable, but Korean separates words by spaces.
-        private static bool IsIdeograph(CssRect word)
+        private static bool StartsWithIdeograph(CssRect word)
         {
-            if (string.IsNullOrEmpty(word.Text))
-                return false;
+            return !string.IsNullOrEmpty(word.Text) && IsIdeograph(word.Text[0]);
+        }
 
-            var ch = word.Text[word.Text.Length - 1];
+        // Fixed-width spaces are part of the word before them
+        private static bool EndsWithIdeograph(CssRect word)
+        {
+            var end = word.Text == null ? -1 : word.Text.Length - 1;
+            while (end >= 0 && CommonUtils.IsBreakableFixedWidthSpace(word.Text[end]))
+                end--;
+
+            return end >= 0 && IsIdeograph(word.Text[end]);
+        }
+
+        // Hangul syllables are split into words like ideographs, but Korean separates words by spaces
+        private static bool IsIdeograph(char ch)
+        {
             return CommonUtils.IsAsianCharecter(ch) && (ch < 0xAC00 || ch > 0xD7A3);
         }
 

@@ -880,16 +880,13 @@ sections:
     gaps:
       - A space following another space isn't removed when an element boundary is between them
       - Tabs in 'pre' and 'pre-wrap' are as wide as their glyph instead of reaching the next tab stop
-      - U+00A0 (and &nbsp;) is collapsed and breakable like a space
       - A line can break at an element boundary or a float without white space in the text
   text.html#egbidiwscollapse:
     title: 16.6.2 Example of bidirectionality with white space collapsing
     status: n/a
   text.html#ctrlchars:
     title: 16.6.3 Control and combining characters' details
-    status: partial
-    gaps:
-      - Control characters such as U+000B and U+0085 are treated as white space instead of being rendered
+    status: supported
   tables.html#q17.0:
     title: 17 Tables
     status: partial

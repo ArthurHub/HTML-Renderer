@@ -357,6 +357,19 @@ public sealed class TextAlignIntegrationTests
     }
 
     [TestMethod]
+    [Spec("css-text-3", "#expanding-text")]
+    [Spec("css-text-4", "#expanding-text")]
+    public void Justify_StretchesAfterAnIdeographWithAFixedWidthSpace()
+    {
+        const string text = "\u6F22&#x3000;ab aaaa bbbbbbbbbbbbbbbb";
+        var words = Words($"<p id='p' style='margin:0;text-align:justify;width:120px'>{text}</p>");
+        var natural = Words($"<p id='p' style='margin:0;width:120px'>{text}</p>");
+
+        Assert.AreEqual(words[0].Top, words[2].Top, Delta);
+        Assert.IsGreaterThan(natural[1].Left + 1, words[1].Left);
+    }
+
+    [TestMethod]
     [Spec("css21", "text.html#alignment-prop")]
     [Spec("css21", "visuren.html#inline-formatting")]
     [DataRow("left")]

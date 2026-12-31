@@ -697,7 +697,9 @@ namespace TheArtOfDev.HtmlRenderer.Core.Utils
         {
             var sb = new StringBuilder();
             var lastWordIndex = GetSelectedPlainText(sb, root);
-            return sb.ToString(0, lastWordIndex).Trim();
+
+            // Browsers copy a no-break space as a normal one, pasted text rarely expects U+00A0
+            return sb.ToString(0, lastWordIndex).Replace('\u00A0', ' ').Trim();
         }
 
         /// <summary>
@@ -1008,12 +1010,14 @@ namespace TheArtOfDev.HtmlRenderer.Core.Utils
 
                 if (box.Words.Count > 0)
                 {
+                    var element = GetNearestParentElementBox(box);
+                    var isRawText = element != null && HtmlUtils.IsRawTextElement(element.HtmlTag.Name);
                     foreach (var word in box.Words)
                     {
                         if (selectedBoxes == null || word.Selected)
                         {
                             var wordText = GetSelectedWord(word, selectedBoxes != null);
-                            sb.Append(HtmlUtils.EncodeHtml(wordText));
+                            sb.Append(isRawText ? wordText : HtmlUtils.EncodeHtml(wordText));
                         }
                     }
                 }
