@@ -140,7 +140,6 @@ public sealed class TextAlignIntegrationTests
         Assert.AreEqual(0, word.Left, Delta);
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "text.html#alignment-prop")]
     [Spec("css-text-3", "#text-align-property")]
@@ -152,7 +151,6 @@ public sealed class TextAlignIntegrationTests
         Assert.AreEqual(200, LayoutHarness.FindById(root, "s")!.Rectangles.Values.Single().Right, Delta);
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "text.html#alignment-prop")]
     [Spec("css-text-3", "#text-align-property")]
@@ -208,6 +206,31 @@ public sealed class TextAlignIntegrationTests
 
         Assert.AreEqual(a.Top, b.Top, Delta);
         Assert.AreEqual(a.Right, b.Left, Delta);
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css-text-3", "#text-align-property")]
+    [Spec("css-text-4", "#text-align-property")]
+    public void Right_NestedInlineBoxes_CountAllTheirEndPadding()
+    {
+        var (root, _) = LayoutHarness.Layout(LayoutHarness.Wrap(
+            "<p style='margin:0;text-align:right;width:200px'>aaa <span id='s' style='padding-right:15px'><b style='padding-right:10px'>bbb</b></span></p>"));
+
+        Assert.AreEqual(200, LayoutHarness.FindById(root, "s")!.Rectangles.Values.Single().Right, Delta);
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css-text-3", "#text-align-property")]
+    [Spec("css-text-4", "#text-align-property")]
+    public void Right_InlineBoxContinuingOnTheNextLine_HasNoEndPaddingOnTheFirst()
+    {
+        var lines = Lines("<p id='p' style='margin:0;text-align:right;width:60px'><span style='padding-right:20px'>AAAAA BBB</span></p>");
+
+        Assert.IsGreaterThan(1, lines.Count);
+        Assert.AreEqual(60, lines[0].Max(w => w.Right), Delta);
+        Assert.AreEqual(40, lines[^1].Max(w => w.Right), Delta);
     }
 
     [TestMethod]
