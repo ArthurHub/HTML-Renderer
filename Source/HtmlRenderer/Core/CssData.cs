@@ -323,7 +323,7 @@ namespace TheArtOfDev.HtmlRenderer.Core
         /// <summary>
         /// Determines which bucket(s) a rule's selector should be indexed under, based on the simple
         /// selector that must match the box itself (for <see cref="ComplexSelector"/>, that's its
-        /// rightmost/subject selector - see the reversal in <see cref="DoesSelectorMatch(ComplexSelector, CssBox)"/>).
+        /// rightmost/subject selector, see <see cref="DoesSelectorMatch(ComplexSelector, CssBox)"/>).
         /// A <see cref="ListSelector"/> (comma-separated) contributes one key per alternative, since
         /// matching any alternative matches the rule.
         /// </summary>
@@ -952,66 +952,83 @@ namespace TheArtOfDev.HtmlRenderer.Core
 
         private static bool DoesSelectorMatch(ComplexSelector complexSelector, CssBox box)
         {
-            var selectorsInReverse = complexSelector.Reverse().ToList();
+            var parts = complexSelector.ToList();
+            var subject = parts.Count - 1;
 
-            var isLowestItem = true;
-            var currentRef = box;
+            return subject >= 0
+                   && parts[subject].Selector != null
+                   && DoesSelectorMatch(parts[subject].Selector, box)
+                   && MatchChain(parts, subject - 1, box) == ChainMatch.Match;
+        }
 
-            foreach (var selector in selectorsInReverse)
+        private enum ChainMatch
+        {
+            Match,
+            NoMatch,
+
+            // The preceding siblings ran out, so starting from an earlier sibling can't match either
+            NoMatchForEarlierSiblings,
+
+            // The ancestors ran out, so starting from an ancestor or a sibling of the box can't match either
+            NoMatchFartherOut
+        }
+
+        /// <summary>
+        /// Matches the compound selectors up to <paramref name="index"/> against the boxes around
+        /// <paramref name="box"/>, which matched the one after them. The nearest ancestor or sibling that
+        /// matches isn't always the right one, so farther ones are tried when the rest of the chain fails.
+        /// <paramref name="boxIndex"/> is the box's index in its parent, or -1 to look it up when it's needed.
+        /// </summary>
+        private static ChainMatch MatchChain(List<CombinatorSelector> parts, int index, CssBox box, int boxIndex = -1)
+        {
+            if (index < 0) return ChainMatch.Match;
+
+            var selector = parts[index].Selector;
+            if (selector == null || box == null) return ChainMatch.NoMatch;
+
+            var parent = box.ParentBox;
+            switch (parts[index].Delimiter)
             {
-                if (selector.Selector == null) return false;
+                case ">":
+                    return DoesSelectorMatch(selector, parent) ? MatchChain(parts, index - 1, parent) : ChainMatch.NoMatch;
 
-                if (isLowestItem)
-                {
-                    if (!DoesSelectorMatch(selector.Selector, currentRef)) return false;
-                    isLowestItem = false;
-                    continue;
-                }
+                case " ":
+                case null:
+                    for (var ancestor = parent; ancestor != null; ancestor = ancestor.ParentBox)
+                    {
+                        if (!DoesSelectorMatch(selector, ancestor)) continue;
 
-                if (currentRef == null) return false;
+                        var result = MatchChain(parts, index - 1, ancestor);
+                        if (result == ChainMatch.Match || result == ChainMatch.NoMatchFartherOut) return result;
+                    }
 
-                if (selector.Delimiter == ">")
-                {
-                    currentRef = currentRef.ParentBox;
-                    if (!DoesSelectorMatch(selector.Selector, currentRef)) return false;
-                }
-                else if (selector.Delimiter == " " || selector.Delimiter == null)
-                {
-                    currentRef = currentRef.ParentBox;
-                    while (currentRef != null && !DoesSelectorMatch(selector.Selector, currentRef))
-                        currentRef = currentRef.ParentBox;
-                    if (currentRef == null) return false;
-                }
-                else if (selector.Delimiter == "+")
-                {
-                    var parent = currentRef.ParentBox;
-                    if (parent == null) return false;
-                    var siblings = parent.Boxes.Where(b => b.HtmlTag != null).ToList();
-                    var idx = siblings.IndexOf(currentRef);
-                    if (idx <= 0) return false;
-                    currentRef = siblings[idx - 1];
-                    if (!DoesSelectorMatch(selector.Selector, currentRef)) return false;
-                }
-                else if (selector.Delimiter == "~")
-                {
-                    var parent = currentRef.ParentBox;
-                    if (parent == null) return false;
-                    var siblings = parent.Boxes.Where(b => b.HtmlTag != null).ToList();
-                    var idx = siblings.IndexOf(currentRef);
-                    if (idx <= 0) return false;
-                    CssBox match = null;
-                    for (var i = idx - 1; i >= 0; i--)
-                        if (DoesSelectorMatch(selector.Selector, siblings[i])) { match = siblings[i]; break; }
-                    if (match == null) return false;
-                    currentRef = match;
-                }
-                else
-                {
-                    return false;
-                }
+                    return ChainMatch.NoMatchFartherOut;
+
+                case "+":
+                case "~":
+                    // Text and pseudo-element boxes aren't siblings of an element
+                    if (parent == null || box.HtmlTag == null) return ChainMatch.NoMatch;
+
+                    if (boxIndex < 0) boxIndex = parent.Boxes.IndexOf(box);
+                    for (var i = boxIndex - 1; i >= 0; i--)
+                    {
+                        var sibling = parent.Boxes[i];
+                        if (sibling.HtmlTag == null) continue;
+
+                        if (DoesSelectorMatch(selector, sibling))
+                        {
+                            var result = MatchChain(parts, index - 1, sibling, i);
+                            if (result != ChainMatch.NoMatch) return result;
+                        }
+
+                        if (parts[index].Delimiter == "+") return ChainMatch.NoMatch;
+                    }
+
+                    return ChainMatch.NoMatchForEarlierSiblings;
+
+                default:
+                    return ChainMatch.NoMatch;
             }
-
-            return true;
         }
     }
 }

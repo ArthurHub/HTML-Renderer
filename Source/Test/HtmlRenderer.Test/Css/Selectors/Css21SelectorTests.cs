@@ -54,13 +54,65 @@ public sealed class Css21SelectorTests
         Assert.IsTrue(Matches("h1  +  p", "<h1>h</h1><p id='x'>a</p>"));
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "selector.html#selector-syntax")]
     [Spec("selectors-4", "#descendant-combinators")]
     public void CombinatorChain_TriesFartherAncestors()
     {
         Assert.IsTrue(Matches(".a > div span", "<section class='a'><div><div><span id='x'>a</span></div></div></section>"));
+    }
+
+    [TestMethod]
+    [Spec("css21", "selector.html#selector-syntax")]
+    [Spec("selectors-4", "#descendant-combinators")]
+    [Spec("selectors-4", "#general-sibling-combinators")]
+    [DataRow(".a > div > div span", "<section class='a'><div><div><div><span id='x'>a</span></div></div></div></section>")]
+    [DataRow("h1 + div span", "<h1>h</h1><div><div><span id='x'>a</span></div></div>")]
+    [DataRow("h1 + p ~ p", "<h1>h</h1><p>a</p><p>b</p><p id='x'>c</p>")]
+    [DataRow("h1 + p ~ p ~ p", "<h1>h</h1><p>a</p><p>b</p><p>c</p><p id='x'>d</p>")]
+    [DataRow("h1 ~ div > p ~ p span", "<h1>h</h1><div><p>a</p><p><b><span id='x'>a</span></b></p></div>")]
+    [DataRow("h1 ~ div p ~ p", "<h1>h</h1><div><section><p>a</p><section><p>b</p><p id='x'>c</p></section></section></div>")]
+    [DataRow(".a ~ p span", "<div class='a'></div><p><b><i></i><p></p><span><span id='x'>a</span></span></b></p>")]
+    [DataRow(".a > p ~ div span", "<section class='a'><p>a</p><div><div><span id='x'>a</span></div></div></section>")]
+    public void CombinatorChain_TriesEveryCombinationOfAncestorsAndSiblings(string selector, string body)
+    {
+        Assert.IsTrue(Matches(selector, body));
+    }
+
+    [TestMethod]
+    [Spec("css21", "selector.html#selector-syntax")]
+    [Spec("selectors-4", "#descendant-combinators")]
+    [DataRow(".a > div span", "<section class='a'><p><b><i><span id='x'>a</span></i></b></p></section>")]
+    [DataRow(".a > div span", "<div class='a'><section><div><span id='x'>a</span></div></section></div>")]
+    [DataRow("h1 + p ~ p", "<h1>h</h1><div>a</div><p>b</p><p id='x'>c</p>")]
+    public void CombinatorChain_WithoutAMatchingCombination_DoesntMatch(string selector, string body)
+    {
+        Assert.IsFalse(Matches(selector, body));
+    }
+
+    [TestMethod]
+    [Spec("css21", "selector.html#selector-syntax")]
+    [Spec("selectors-4", "#descendant-combinators")]
+    [Timeout(20000)]
+    public void LongCombinatorChain_FailsWithoutTryingEveryCombination()
+    {
+        var selector = ".missing " + string.Concat(Enumerable.Repeat("div > div ", 12)) + "span";
+        var body = string.Concat(Enumerable.Repeat("<div>", 60)) + "<span id='x'>a</span>" + string.Concat(Enumerable.Repeat("</div>", 60));
+
+        Assert.IsFalse(Matches(selector, body));
+    }
+
+    [TestMethod]
+    [Spec("css21", "selector.html#selector-syntax")]
+    [Spec("selectors-4", "#general-sibling-combinators")]
+    [Timeout(20000)]
+    [DataRow(".missing ~ p ~ p ~ p ~ p ~ p")]
+    [DataRow(".missing + p ~ p ~ p ~ p ~ p")]
+    public void LongSiblingChain_FailsWithoutTryingEveryCombination(string selector)
+    {
+        var body = string.Concat(Enumerable.Repeat("<p>a</p>", 400)) + "<p id='x'>a</p>";
+
+        Assert.IsFalse(Matches(selector, body));
     }
 
     [TestMethod]

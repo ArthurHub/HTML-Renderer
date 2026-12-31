@@ -366,12 +366,10 @@ sections:
     status: supported
   '#combinators':
     title: 14 Combinators
-    status: partial
+    status: supported
   '#descendant-combinators':
     title: 14.1 Descendant combinator ( )
-    status: partial
-    gaps:
-      - "Combinator chains don't backtrack, see CSS 2.1 5.2"
+    status: supported
   '#child-combinators':
     title: 14.2 Child combinator (>)
     status: supported
