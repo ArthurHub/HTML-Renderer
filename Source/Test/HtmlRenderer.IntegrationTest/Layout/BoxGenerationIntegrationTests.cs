@@ -272,6 +272,19 @@ public sealed class BoxGenerationIntegrationTests
         Assert.AreEqual(LayoutHarness.FindById(root, "a")!.ActualBottom, LayoutHarness.FindById(root, "c")!.Location.Y, Delta);
     }
 
+    [Ignore("Gap, see Spec/css21.yml")]
+    [TestMethod]
+    [Spec("css21", "visuren.html#display-prop")]
+    [Spec("css-display-3", "#box-generation")]
+    [Spec("css-display-4", "#box-generation")]
+    public void DisplayNone_HidesATableCell()
+    {
+        var (root, _) = LayoutHarness.Layout(LayoutHarness.Wrap(
+            "<table style='border-spacing:0'><tr><td id='a'>a</td><td style='display:none'>b</td><td id='c'>c</td></tr></table>"));
+
+        Assert.AreEqual(LayoutHarness.FindById(root, "a")!.ActualRight, LayoutHarness.FindById(root, "c")!.Location.X, Delta);
+    }
+
     [TestMethod]
     [Spec("css21", "visuren.html#display-prop")]
     public void UnknownElement_IsInlineByDefault()
