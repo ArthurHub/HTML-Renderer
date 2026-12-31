@@ -210,6 +210,24 @@ public sealed class TextAlignIntegrationTests
         Assert.AreEqual(a.Right, b.Left, Delta);
     }
 
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css21", "visuren.html#inline-formatting")]
+    [DataRow("left")]
+    public void WrappedLines_InAPaddedBlock_StartAtTheContentEdge(string align)
+    {
+        var lines = Lines($"<div><p id='p' style='margin:0 0 0 10px;padding-left:20px;border-left:5px solid;text-align:{align};width:60px'>AAA BBB CCC DDD EEE</p></div>");
+
+        Assert.IsGreaterThan(2, lines.Count);
+        foreach (var line in lines)
+            Assert.AreEqual(35, line.Min(w => w.Left), Delta);
+    }
+
+    private static List<List<CssRect>> Lines(string bodyHtml)
+    {
+        return Words(bodyHtml).GroupBy(w => w.Top).OrderBy(g => g.Key).Select(g => g.OrderBy(w => w.Left).ToList()).ToList();
+    }
+
     private static List<CssRect> Words(string bodyHtml)
     {
         var (root, _) = LayoutHarness.Layout(LayoutHarness.Wrap(bodyHtml));
