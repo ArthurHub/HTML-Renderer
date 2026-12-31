@@ -176,7 +176,7 @@ sections:
     title: '7.4 Last Line Alignment: the text-align-last property'
     status: parsed-only
     gaps:
-      - text-align-last is ignored, the last line of justified text is aligned left
+      - text-align-last is ignored, the last line of justified text is aligned to the start
   '#text-justify-property':
     title: '7.5 Justification Method: the text-justify property'
     status: parsed-only
@@ -185,10 +185,7 @@ sections:
       - "The non-standard values distribute-all-lines and distribute-center-last are accepted, see css-text-3 #text-justify-property"
   '#expanding-text':
     title: 7.5.1 Expanding and Compressing Text
-    status: partial
-    gaps:
-      - Preserved spaces in pre and pre-wrap text are stretched too, see CSS 2.1 16.2
-      - Justification also stretches within a word that is split by an inline element or after a hyphen, see CSS 2.1 16.2
+    status: supported
   '#justify-symbols':
     title: 7.5.2 Handling Symbols and Punctuation
     status: n/a
