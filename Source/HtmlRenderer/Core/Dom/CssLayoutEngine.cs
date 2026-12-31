@@ -849,30 +849,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
         /// <param name="line"></param>
         private static void ApplyCenterAlignment(RGraphics g, CssLineBox line)
         {
-            if (line.Words.Count == 0)
-                return;
-
-            CssRect lastWord = line.Words[line.Words.Count - 1];
-            double right = line.OwnerBox.ActualRight - line.OwnerBox.ActualPaddingRight - line.OwnerBox.ActualBorderRightWidth;
-            double diff = right - lastWord.Right - lastWord.OwnerBox.ActualBorderRightWidth - lastWord.OwnerBox.ActualPaddingRight;
-            diff /= 2;
-
-            if (diff > 0)
-            {
-                foreach (CssRect word in line.Words)
-                {
-                    word.Left += diff;
-                }
-
-                if (line.Rectangles.Count > 0)
-                {
-                    foreach (CssBox b in ToList(line.Rectangles.Keys))
-                    {
-                        RRect r = line.Rectangles[b];
-                        line.Rectangles[b] = new RRect(r.X + diff, r.Y, r.Width, r.Height);
-                    }
-                }
-            }
+            ShiftLine(line, Math.Max(0, GetFreeSpace(line) / 2));
         }
 
         /// <summary>
@@ -882,30 +859,58 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
         /// <param name="line"></param>
         private static void ApplyRightAlignment(RGraphics g, CssLineBox line)
         {
-            if (line.Words.Count == 0)
+            ShiftLine(line, Math.Max(0, GetFreeSpace(line)));
+        }
+
+        private static void ShiftLine(CssLineBox line, double diff)
+        {
+            if (diff == 0)
                 return;
 
-
-            CssRect lastWord = line.Words[line.Words.Count - 1];
-            double right = line.OwnerBox.ActualRight - line.OwnerBox.ActualPaddingRight - line.OwnerBox.ActualBorderRightWidth;
-            double diff = right - lastWord.Right - lastWord.OwnerBox.ActualBorderRightWidth - lastWord.OwnerBox.ActualPaddingRight;
-
-            if (diff > 0)
+            foreach (CssRect word in line.Words)
             {
-                foreach (CssRect word in line.Words)
-                {
-                    word.Left += diff;
-                }
-
-                if (line.Rectangles.Count > 0)
-                {
-                    foreach (CssBox b in ToList(line.Rectangles.Keys))
-                    {
-                        RRect r = line.Rectangles[b];
-                        line.Rectangles[b] = new RRect(r.X + diff, r.Y, r.Width, r.Height);
-                    }
-                }
+                word.Left += diff;
             }
+
+            foreach (CssBox b in ToList(line.Rectangles.Keys))
+            {
+                RRect r = line.Rectangles[b];
+                line.Rectangles[b] = new RRect(r.X + diff, r.Y, r.Width, r.Height);
+            }
+        }
+
+        /// <summary>
+        /// The space between the content of the line and the right content edge of its block, negative if the
+        /// content is wider.
+        /// </summary>
+        private static double GetFreeSpace(CssLineBox line)
+        {
+            if (line.Words.Count == 0)
+                return 0;
+
+            var block = line.OwnerBox;
+            var right = block.ActualRight - block.ActualPaddingRight - block.ActualBorderRightWidth;
+
+            var lastWord = line.Words[line.Words.Count - 1];
+
+            return right - lastWord.Right - GetEndSpacing(line, lastWord);
+        }
+
+        /// <summary>
+        /// The right padding, border and margin of the inline boxes around the word that end on this line.
+        /// </summary>
+        private static double GetEndSpacing(CssLineBox line, CssRect word)
+        {
+            var box = word.OwnerBox;
+            var spacing = box.ActualPaddingRight + box.ActualBorderRightWidth;
+
+            for (box = box.ParentBox; box != null && box != line.OwnerBox; box = box.ParentBox)
+            {
+                if (box.LastHostingLineBox == line)
+                    spacing += box.ActualPaddingRight + box.ActualBorderRightWidth + box.ActualMarginRight;
+            }
+
+            return spacing;
         }
 
         /// <summary>
