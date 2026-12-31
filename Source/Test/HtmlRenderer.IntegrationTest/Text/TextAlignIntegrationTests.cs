@@ -175,7 +175,6 @@ public sealed class TextAlignIntegrationTests
         Assert.AreEqual(200, word.Right, Delta);
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "text.html#alignment-prop")]
     [Spec("css-text-3", "#expanding-text")]
@@ -189,7 +188,6 @@ public sealed class TextAlignIntegrationTests
         Assert.AreEqual(a.Right, space.Left, Delta);
     }
 
-    [Ignore("Gap, see Spec/css21.yml")]
     [TestMethod]
     [Spec("css21", "text.html#alignment-prop")]
     [Spec("css-text-3", "#expanding-text")]
@@ -247,8 +245,122 @@ public sealed class TextAlignIntegrationTests
 
     [TestMethod]
     [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css-text-3", "#text-align-property")]
+    [Spec("css-text-4", "#text-align-property")]
+    public void Justify_InRtl_AlignsTheLastLineRight()
+    {
+        var lines = Lines("<p id='p' dir='rtl' style='margin:0;text-align:justify;width:100px'>aa bb cc dd ee ff gg hh ii jj</p>");
+
+        Assert.AreEqual(2, lines.Count);
+        Assert.AreEqual(0, lines[0].Min(w => w.Left), Delta);
+        Assert.AreEqual(100, lines[0].Max(w => w.Right), Delta);
+        Assert.AreEqual(100, lines[1].Max(w => w.Right), Delta);
+        Assert.IsGreaterThan(10, lines[1].Min(w => w.Left));
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css-text-3", "#text-align-property")]
+    [Spec("css-text-4", "#text-align-property")]
+    public void Justify_LineBeforeAForcedBreak_KeepsItsSpacing()
+    {
+        var lines = Lines("<p id='p' style='margin:0;text-align:justify;width:300px'>aa bb<br>cc dd</p>");
+
+        Assert.AreEqual(2, lines.Count);
+        Assert.IsLessThan(100, lines[0].Max(w => w.Right));
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css-text-3", "#expanding-text")]
+    [Spec("css-text-4", "#expanding-text")]
+    public void Justify_KeepsThePaddingOfAnInlineBox()
+    {
+        var words = Words("<p id='p' style='margin:0;text-align:justify;width:250px'>The <b style='padding:0 20px'>rend</b>erer ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod</p>");
+        var a = words.First(w => w.Text == "rend");
+        var b = words.First(w => w.Text == "erer");
+
+        Assert.AreEqual(a.Top, b.Top, Delta);
+        Assert.AreEqual(a.Right + 20, b.Left, Delta);
+        Assert.AreEqual(250, words.Where(w => w.Top == a.Top).Max(w => w.Right), Delta);
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css-text-3", "#expanding-text")]
+    [Spec("css-text-4", "#expanding-text")]
+    public void Justify_StretchesTheSpaceBetweenTwoElements()
+    {
+        var lines = Lines("<p id='p' style='margin:0;text-align:justify;width:100px'><b>aaaa</b> <b>bbbb</b> <b>cccccccccccc</b></p>");
+
+        Assert.AreEqual(2, lines.Count);
+        Assert.AreEqual(0, lines[0][0].Left, Delta);
+        Assert.AreEqual(100, lines[0][1].Right, Delta);
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css-text-3", "#expanding-text")]
+    [Spec("css-text-4", "#expanding-text")]
+    public void Justify_SingleWordLine_StaysAtTheStart()
+    {
+        var lines = Lines("<p id='p' style='margin:0;text-align:justify;width:100px'>aaaaaaaa bbbbbbbbbb</p>");
+
+        Assert.AreEqual(2, lines.Count);
+        Assert.AreEqual(0, lines[0][0].Left, Delta);
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css-text-3", "#expanding-text")]
+    [Spec("css-text-4", "#expanding-text")]
+    public void Justify_WithPadding_StartsEveryLineAtTheContentEdge()
+    {
+        var lines = Lines("<div><p id='p' style='margin:0 0 0 10px;padding-left:20px;text-align:justify;width:100px'>aa bb cc dd ee ff gg hh ii jj</p></div>");
+
+        Assert.IsGreaterThan(1, lines.Count);
+        foreach (var line in lines)
+            Assert.AreEqual(30, line.Min(w => w.Left), Delta);
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css-text-3", "#expanding-text")]
+    [Spec("css-text-4", "#expanding-text")]
+    public void Justify_PreWrap_KeepsThePreservedSpaces()
+    {
+        var words = Words("<p id='p' style='margin:0;text-align:justify;white-space:pre-wrap;width:100px'>aa bb cc dd ee ff gg hh ii jj</p>");
+        var a = words.First(w => w.Text == "aa");
+        var b = words.First(w => w.Text == "bb");
+
+        Assert.AreEqual(a.Right, words.First(w => w.IsSpaces).Left, Delta);
+        Assert.AreEqual(words.First(w => w.IsSpaces).Right, b.Left, Delta);
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
+    [Spec("css-text-3", "#expanding-text")]
+    [Spec("css-text-4", "#expanding-text")]
+    [DataRow("\u65E5\u672C\u8A9E", true)]
+    [DataRow("\uD55C\uAD6D\uC5B4", false)]
+    public void Justify_StretchesBetweenIdeographs_ButNotWithinAKoreanWord(string word, bool stretches)
+    {
+        var words = Words($"<p id='p' style='margin:0;text-align:justify;width:120px'>{word} aaaa bbbbbbbbbbbbbbbb</p>");
+        var natural = Words($"<p id='p' style='margin:0;width:120px'>{word} aaaa bbbbbbbbbbbbbbbb</p>");
+
+        Assert.AreEqual(words[0].Top, words[3].Top, Delta);
+        Assert.AreEqual(120, words[3].Right, Delta);
+        if (stretches)
+            Assert.IsGreaterThan(natural[1].Left + 1, words[1].Left);
+        else
+            Assert.AreEqual(natural[1].Left, words[1].Left, Delta);
+    }
+
+    [TestMethod]
+    [Spec("css21", "text.html#alignment-prop")]
     [Spec("css21", "visuren.html#inline-formatting")]
     [DataRow("left")]
+    [DataRow("justify")]
     public void WrappedLines_InAPaddedBlock_StartAtTheContentEdge(string align)
     {
         var lines = Lines($"<div><p id='p' style='margin:0 0 0 10px;padding-left:20px;border-left:5px solid;text-align:{align};width:60px'>AAA BBB CCC DDD EEE</p></div>");

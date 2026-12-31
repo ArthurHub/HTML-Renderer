@@ -14,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using TheArtOfDev.HtmlRenderer.Adapters;
 using TheArtOfDev.HtmlRenderer.Adapters.Entities;
+using TheArtOfDev.HtmlRenderer.Core.Utils;
 
 namespace TheArtOfDev.HtmlRenderer.Core.Dom
 {
@@ -32,6 +33,9 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
         private readonly CssBox _ownerBox;
         private readonly Dictionary<CssBox, RRect> _rects;
         private readonly List<CssBox> _relatedBoxes;
+
+        // The indexes of the words that follow a box with only white space, which has no word of its own
+        private readonly HashSet<int> _wordsAfterSpace = new HashSet<int>();
 
         // The vertical extent of the line's strut, so the line keeps the block's own line height even when
         // all its text is smaller. Null for a line without text.
@@ -186,6 +190,38 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             {
                 RelatedBoxes.Add(word.OwnerBox);
             }
+        }
+
+        /// <summary>
+        /// Remembers a collapsed space between the last word added so far and the next one.
+        /// </summary>
+        internal void ReportSpace()
+        {
+            _wordsAfterSpace.Add(_words.Count);
+        }
+
+        /// <summary>
+        /// Whether 'text-align: justify' can stretch the line between the word at <paramref name="index"/> and
+        /// the previous one: at a collapsible space or next to an ideograph (CSS Text 3 §6.4.1). Preserved
+        /// spaces are words of their own and never stretched.
+        /// </summary>
+        internal bool IsJustificationOpportunity(int index)
+        {
+            var previous = _words[index - 1];
+            var word = _words[index];
+
+            return previous.HasSpaceAfter || word.HasSpaceBefore || _wordsAfterSpace.Contains(index)
+                   || IsIdeograph(previous) || IsIdeograph(word);
+        }
+
+        // Every ideograph is a word of its own. So is every Hangul syllable, but Korean separates words by spaces.
+        private static bool IsIdeograph(CssRect word)
+        {
+            if (string.IsNullOrEmpty(word.Text))
+                return false;
+
+            var ch = word.Text[word.Text.Length - 1];
+            return CommonUtils.IsAsianCharecter(ch) && (ch < 0xAC00 || ch > 0xD7A3);
         }
 
         /// <summary>

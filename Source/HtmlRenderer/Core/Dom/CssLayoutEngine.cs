@@ -516,6 +516,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
             if (box.Text != null && CommonUtils.IsNonEmptyWhitespace(box.Text) && !box.IsImage && box.IsInline && box.Boxes.Count == 0 && box.Words.Count == 0)
             {
                 curx += box.ActualWordSpacing;
+                line.ReportSpace();
             }
 
             // hack to support specific absolute position elements
@@ -809,41 +810,54 @@ namespace TheArtOfDev.HtmlRenderer.Core.Dom
         }
 
         /// <summary>
-        /// Spreads the words over the line box, except on the last line (CSS 2.1 §16.2).
+        /// Spreads the words over the line box by stretching the spaces between them. The last line and a line
+        /// before a forced break are aligned to the start instead (CSS Text 3 §6.3), as is a line without a space.
         /// </summary>
         /// <param name="g"></param>
         /// <param name="lineBox"></param>
         private static void ApplyJustifyAlignment(RGraphics g, CssLineBox lineBox)
         {
-            if (lineBox.Equals(lineBox.OwnerBox.LineBoxes[lineBox.OwnerBox.LineBoxes.Count - 1]))
+            var words = lineBox.Words;
+            if (words.Count == 0)
                 return;
 
-            double indent = lineBox.Equals(lineBox.OwnerBox.LineBoxes[0]) ? lineBox.OwnerBox.ActualTextIndent : 0f;
-            double textSum = 0f;
-            double words = 0f;
-            double availWidth = lineBox.OwnerBox.ClientRectangle.Width - indent;
-
-            // Gather text sum
-            foreach (CssRect w in lineBox.Words)
+            var opportunities = 0;
+            for (int i = 1; i < words.Count; i++)
             {
-                textSum += w.Width;
-                words += 1f;
+                if (lineBox.IsJustificationOpportunity(i))
+                    opportunities++;
             }
 
-            if (words <= 0f)
-                return; //Avoid Zero division
-            double spacing = (availWidth - textSum) / words; //Spacing that will be used
-            double curx = lineBox.OwnerBox.ClientLeft + indent;
-
-            foreach (CssRect word in lineBox.Words)
+            var isLastLine = lineBox == lineBox.OwnerBox.LineBoxes[lineBox.OwnerBox.LineBoxes.Count - 1];
+            if (isLastLine || words[words.Count - 1].IsLineBreak || opportunities == 0)
             {
-                word.Left = curx;
-                curx = word.Right + spacing;
+                if (lineBox.OwnerBox.Direction == CssConstants.Rtl)
+                    ApplyRightAlignment(g, lineBox);
+                return;
+            }
 
-                if (word == lineBox.Words[lineBox.Words.Count - 1])
+            var spacing = GetFreeSpace(lineBox) / opportunities;
+            if (spacing <= 0)
+                return;
+
+            // The only rectangles at this point are those of inline boxes with a width, see FlowBox
+            var boxes = ToList(lineBox.Rectangles.Keys);
+            double offset = 0;
+            for (int i = 1; i < words.Count; i++)
+            {
+                if (lineBox.IsJustificationOpportunity(i))
                 {
-                    word.Left = lineBox.OwnerBox.ClientRight - word.Width;
+                    offset += spacing;
+
+                    foreach (CssBox b in boxes)
+                    {
+                        RRect r = lineBox.Rectangles[b];
+                        if (r.X >= words[i - 1].Right)
+                            lineBox.Rectangles[b] = new RRect(r.X + spacing, r.Y, r.Width, r.Height);
+                    }
                 }
+
+                words[i].Left += offset;
             }
         }
 
