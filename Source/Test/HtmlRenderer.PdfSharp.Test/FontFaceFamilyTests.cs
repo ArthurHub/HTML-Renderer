@@ -16,7 +16,7 @@ public sealed class FontFaceFamilyTests
     [Ignore("Gap, see Spec/css-fonts-4.yml")]
     public void FontFaceNamedLikeASystemFamily_HidesTheSystemFaces()
     {
-        var resolver = new FontResolver();
+        var resolver = new PdfFontResolver();
         var family = SystemFamilyWithABoldFace(resolver);
 
         using (var tuffy = Fallback("Tuffy.ttf"))
@@ -54,7 +54,7 @@ public sealed class FontFaceFamilyTests
 
     private static bool IsTuffyBoldItalic(string baseFont) => baseFont.EndsWith("+Tuffy,BoldItalic", StringComparison.Ordinal);
 
-    private static string SystemFamilyWithABoldFace(FontResolver resolver)
+    private static string SystemFamilyWithABoldFace(PdfFontResolver resolver)
     {
         foreach (var family in resolver.DiscoverFontFamilies())
         {

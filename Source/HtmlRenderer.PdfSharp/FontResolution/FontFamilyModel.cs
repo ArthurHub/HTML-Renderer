@@ -8,7 +8,7 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp.FontResolution
     /// One registered face of a <see cref="FontFamilyModel"/>: its CSS Fonts 4 matching axes, its
     /// <c>unicode-range</c> or null when it has none (then it covers everything), and its description.
     /// <see cref="TtfFontDescription.FontNameInvariantCulture"/> is the face's key into
-    /// <see cref="FontResolver.GetFont"/>.
+    /// <see cref="PdfFontResolver.GetFont"/>.
     /// </summary>
     internal sealed class FontFaceEntry
     {
