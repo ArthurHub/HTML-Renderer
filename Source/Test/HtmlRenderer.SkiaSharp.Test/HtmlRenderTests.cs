@@ -196,6 +196,19 @@ public sealed class HtmlRenderTests
         Assert.AreEqual(SKColors.Lime, GetPixel(image, 10, 10));
     }
 
+    [TestMethod]
+    public async Task RenderToImage_WithRenderErrorHandler()
+    {
+        // For testing the renderError, we generate a fake exception in the imageLoad that will be intercepted by the render error handler.        
+        string fakeExceptionMessage = "fake-exception-fake.jpg";
+        using var image = await HtmlRender.RenderToImageAsync("<body>Hello world <img src='fake.jpg'/></body>", SKSizeI.Empty, new SKSizeI(200, 50), SKColor.Empty,
+            cssData: null,
+            stylesheetLoad: null,
+            imageLoad: (source, args) => { if (args.Src == "fake.jpg") throw new Exception(fakeExceptionMessage); },
+            renderError: (source, args) => { Assert.AreEqual(fakeExceptionMessage, args.Exception.Message); });
+    }
+
+
     #region Helpers
 
     private static async Task<float> MeasureSpan(string fontFamily, string text)
