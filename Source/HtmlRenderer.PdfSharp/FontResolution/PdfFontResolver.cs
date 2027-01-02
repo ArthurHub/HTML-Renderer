@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using PdfSharp.Fonts;
 using TheArtOfDev.HtmlRenderer.Adapters.Entities;
 using TheArtOfDev.HtmlRenderer.Core.CssEngine;
@@ -14,16 +12,16 @@ using TheArtOfDev.HtmlRenderer.Core.Utils;
 namespace TheArtOfDev.HtmlRenderer.PdfSharp.FontResolution
 {
     /// <summary>
-    /// PDFsharp <see cref="IFontResolver"/> of the PdfSharp backend: system font discovery and
+    /// PDFsharp <see cref="IFontResolver"/> of the PdfSharp backend: registered fonts and
     /// CSS Fonts 4 §5 face matching (slant, stretch, weight). PDFsharp needs the font bytes for embedding,
     /// so this does its own matching instead of going through <c>Core.Handlers.FontsHandler</c>.
     /// </summary>
     /// <remarks>
     /// A face without <c>unicode-range</c> is assumed to cover everything, its glyphs aren't checked,
     /// there's one font per box anyway. The resolver is a process-wide singleton (<see cref="Register"/>).
-    /// On Linux, fonts are found with the <c>fc-list</c> CLI, see <see cref="LinuxSystemFontResolver"/>.
+    /// The system fonts come from the FontResolver package, see <see cref="SystemFonts"/>.
     /// </remarks>
-    public sealed class FontResolver : IFontResolver
+    public sealed class PdfFontResolver : IFontResolver
     {
         public const string FallbackFont = "Tuffy";
 
@@ -43,141 +41,25 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp.FontResolution
         /// </summary>
         public bool NullIfFontNotFound { get; set; }
 
-        static FontResolver()
+        static PdfFontResolver()
         {
-            var supportedFonts = DiscoverSupportedFonts();
-            var parsed = ParseSystemFonts(supportedFonts);
+            var parsed = SystemFonts.Load();
             _systemFontPaths = parsed.Paths;
             _systemFamilies = parsed.Families;
         }
 
-        public FontResolver()
+        public PdfFontResolver()
         {
             _installedFonts = new Dictionary<string, FontFamilyModel>(_systemFamilies, StringComparer.Ordinal);
         }
 
-        /// <summary>Registers a new <see cref="FontResolver"/> instance as PDFsharp's process-wide global resolver.</summary>
-        public static FontResolver Register()
+        /// <summary>Registers a new <see cref="PdfFontResolver"/> instance as PDFsharp's process-wide global resolver.</summary>
+        public static PdfFontResolver Register()
         {
-            var fontResolver = new FontResolver();
+            var fontResolver = new PdfFontResolver();
             GlobalFontSettings.FontResolver = fontResolver;
             return fontResolver;
         }
-
-        #region OS font discovery
-
-        private static string[] GetFontFiles(string dir)
-        {
-            if (!Directory.Exists(dir))
-                return Array.Empty<string>();
-
-            try
-            {
-                return FontExtensions
-                    .SelectMany(pattern => Directory.GetFiles(dir, pattern, SearchOption.AllDirectories))
-                    .ToArray();
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Some directories may exist but be unreadable depending on OS/permission configuration -
-                // treat that the same as "no fonts here" rather than failing discovery entirely.
-                return Array.Empty<string>();
-            }
-        }
-
-        internal static string[] DiscoverSupportedFonts()
-        {
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-            {
-                var homeDir = Environment.GetEnvironmentVariable("HOME");
-                var candidateDirs = new List<string> { "/System/Library/Fonts", "/Library/Fonts" };
-                if (!string.IsNullOrEmpty(homeDir))
-                    candidateDirs.Add(Path.Combine(homeDir, "Library", "Fonts"));
-
-                return candidateDirs.SelectMany(GetFontFiles).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            }
-
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-            {
-                return LinuxSystemFontResolver.Resolve();
-            }
-
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-            {
-                var fontDir = Environment.ExpandEnvironmentVariables(@"%SystemRoot%\Fonts");
-                var fontPaths = new List<string>(GetFontFiles(fontDir));
-
-                // Covers per-user-installed fonts (Windows 10+ lets a non-admin install fonts for just
-                // their own account), which the machine-wide Fonts folder above doesn't.
-                var appdataFontDir = Environment.ExpandEnvironmentVariables(@"%LOCALAPPDATA%\Microsoft\Windows\Fonts");
-                fontPaths.AddRange(GetFontFiles(appdataFontDir));
-
-                return fontPaths.ToArray();
-            }
-
-            // No system font discovery on this platform - start with nothing and rely on fonts registered
-            // via AddFont/RegisterCustomFontDirectory.
-            return Array.Empty<string>();
-        }
-
-        private static (Dictionary<string, string> Paths, Dictionary<string, FontFamilyModel> Families) ParseSystemFonts(string[] supportedFonts)
-        {
-            var fontPaths = new Dictionary<string, string>(StringComparer.Ordinal);
-            var descriptions = new List<TtfFontDescription>();
-
-            foreach (var fontPathFile in supportedFonts)
-            {
-                try
-                {
-                    var description = TtfFontDescription.LoadDescription(fontPathFile);
-                    descriptions.Add(description);
-
-                    if (!fontPaths.ContainsKey(description.FontNameInvariantCulture))
-                        fontPaths.Add(description.FontNameInvariantCulture, fontPathFile);
-                }
-                catch (Exception e)
-                {
-                    Debug.WriteLine(e);
-                }
-            }
-
-            var families = new Dictionary<string, FontFamilyModel>(StringComparer.Ordinal);
-
-            foreach (var familyGroup in descriptions.GroupBy(d => d.FontFamilyInvariantCulture))
-            {
-                try
-                {
-                    var familyName = familyGroup.Key;
-                    var family = DeserializeFontFamily(familyName, familyGroup);
-                    families[familyName.ToLowerInvariant()] = family;
-                }
-                catch (Exception e)
-                {
-                    Debug.WriteLine(e);
-                }
-            }
-
-            return (fontPaths, families);
-        }
-
-        private static FontFamilyModel DeserializeFontFamily(string fontFamilyName, IEnumerable<TtfFontDescription> descriptions)
-        {
-            var family = new FontFamilyModel { Name = fontFamilyName };
-
-            foreach (var description in descriptions)
-            {
-                var isItalic = (description.Style & RFontStyle.Italic) != 0;
-                // System fonts declare no explicit unicode-range - their effective coverage is
-                // "everything" (see this type's own doc comment). Keep the first face seen per
-                // (weight, italic, stretch).
-                if (!family.Faces.Any(f => f.Weight == description.Weight && f.Italic == isItalic && f.Stretch == description.Stretch))
-                    family.Faces.Add(new FontFaceEntry(description.Weight, isItalic, description.Stretch, null, description));
-            }
-
-            return family;
-        }
-
-        #endregion
 
         #region Registration (@font-face src: url()/local(), custom directories)
 
@@ -283,6 +165,25 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp.FontResolution
                     // Not every *.ttf/*.otf found in a directory scan is necessarily a valid/readable font
                     // file - skip it and keep discovering the rest.
                 }
+            }
+        }
+
+        private static string[] GetFontFiles(string dir)
+        {
+            if (!Directory.Exists(dir))
+                return Array.Empty<string>();
+
+            try
+            {
+                return FontExtensions
+                    .SelectMany(pattern => Directory.GetFiles(dir, pattern, SearchOption.AllDirectories))
+                    .ToArray();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Some directories may exist but be unreadable depending on OS/permission configuration -
+                // treat that the same as "no fonts here" rather than failing discovery entirely.
+                return Array.Empty<string>();
             }
         }
 

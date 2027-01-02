@@ -40,7 +40,7 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp.Adapters
         /// <summary>
         /// Font resolver instance for managing font discovery and resolution.
         /// </summary>
-        private FontResolver _fontResolver;
+        private PdfFontResolver _fontResolver;
 
         #endregion
 
@@ -50,7 +50,7 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp.Adapters
         /// </summary>
         private PdfSharpAdapter()
         {
-            _fontResolver = FontResolver.Register();
+            _fontResolver = PdfFontResolver.Register();
 
             AddFontFamilyMapping("monospace", "Courier New");
             AddFontFamilyMapping("Helvetica", "Arial");
@@ -65,7 +65,7 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp.Adapters
 
         /// <summary>
         /// Also recognizes a family registered via <see cref="AddFontFaceAsync"/> - those live entirely in
-        /// <see cref="FontResolver"/>, invisible to the shared <c>FontsHandler</c> the base implementation
+        /// <see cref="PdfFontResolver"/>, invisible to the shared <c>FontsHandler</c> the base implementation
         /// checks (see <see cref="AddFontFaceAsync"/>'s own doc comment for why). Without this override,
         /// <see cref="Core.Parse.CssParser.ParseFontFamily"/> would never see an <c>@font-face</c>-only
         /// family as "existing" and would silently substitute <see cref="Core.Utils.CssConstants.DefaultFont"/>
@@ -85,9 +85,9 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp.Adapters
         }
 
         /// <summary>
-        /// Get the FontResolver instance for advanced font management.
+        /// Get the PdfFontResolver instance for advanced font management.
         /// </summary>
-        internal FontResolver FontResolver
+        internal PdfFontResolver FontResolver
         {
             get { return _fontResolver; }
         }
@@ -197,7 +197,7 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp.Adapters
         /// <summary>
         /// Bypasses the base <see cref="RAdapter.AddFontFaceAsync"/>/shared <c>FontsHandler</c> registry
         /// entirely: PDFsharp's <see cref="IFontResolver"/> needs raw font bytes for PDF embedding, which
-        /// <see cref="FontResolver.AddFont(Stream,string,int?,bool?,int?,IReadOnlyList{CodepointRange})"/>
+        /// <see cref="PdfFontResolver.AddFont(Stream,string,int?,bool?,int?,IReadOnlyList{CodepointRange})"/>
         /// already stores and matches against directly - no platform font-family handle is involved.
         /// </summary>
         public override async Task<bool> AddFontFaceAsync(string familyName, RUri uri, int weight, bool isItalic, int stretch, IReadOnlyList<CodepointRange> ranges)
@@ -236,7 +236,7 @@ namespace TheArtOfDev.HtmlRenderer.PdfSharp.Adapters
         /// numeric <paramref name="weight"/> can only steer face selection as far as PDFsharp's own
         /// bold/not-bold threshold allows; <paramref name="codepoint"/>, which that 2-bool resolution can't
         /// express at all, is still honored precisely by consulting the richer
-        /// <see cref="FontResolver.ResolveTypeface(string,int,bool,int,int?)"/> overload up front purely to
+        /// <see cref="PdfFontResolver.ResolveTypeface(string,int,bool,int,int?)"/> overload up front purely to
         /// preserve the "codepoint-scoped miss returns null" contract.
         /// </summary>
         public override RFont GetFont(string family, double size, RFontStyle style, int weight, int stretch, int? codepoint)

@@ -14,7 +14,7 @@ namespace TheArtOfDev.HtmlRenderer.Core.Utils
     /// instead of PeachPDF's PdfSharpCore-specific <c>XFontStyle</c>, since this type lives in the shared
     /// Core project used by every backend, not just PdfSharp - both WPF's <c>@font-face</c> loading, which
     /// needs the font's own internal family name to look it up via <c>System.Windows.Media.FontFamily</c>
-    /// after registering it with <c>AddFontMemResourceEx</c>, and the PdfSharp <c>FontResolver</c> port,
+    /// after registering it with <c>AddFontMemResourceEx</c>, and the PdfSharp <c>PdfFontResolver</c> port,
     /// which needs the numeric weight/stretch for CSS Fonts Level 4 matching, need this). Public: it's
     /// consumed from the WPF and PdfSharp backend assemblies, not just Core itself.
     /// </summary>
