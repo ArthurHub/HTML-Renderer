@@ -114,14 +114,16 @@ namespace TheArtOfDev.HtmlRenderer.SkiaSharp
         /// <param name="cssData">optional: the style to use for html rendering (default - use W3 default style)</param>
         /// <param name="stylesheetLoad">optional: can be used to overwrite stylesheet resolution logic</param>
         /// <param name="imageLoad">optional: can be used to overwrite image resolution logic</param>
+        /// <param name="renderError">optional: can be used to handle render errors</param>
         /// <returns>the size required for the html</returns>
         public static async Task<SKSize> MeasureAsync(string html, float maxWidth = 0, CssData cssData = null,
-            EventHandler<HtmlStylesheetLoadEventArgs> stylesheetLoad = null, EventHandler<HtmlImageLoadEventArgs> imageLoad = null)
+            EventHandler<HtmlStylesheetLoadEventArgs> stylesheetLoad = null, EventHandler<HtmlImageLoadEventArgs> imageLoad = null, 
+            EventHandler<HtmlRenderErrorEventArgs> renderError = null)
         {
             if (string.IsNullOrEmpty(html))
                 return SKSize.Empty;
 
-            using (var container = CreateContainer(stylesheetLoad, imageLoad))
+            using (var container = CreateContainer(stylesheetLoad, imageLoad, renderError))
             {
                 container.MaxSize = new SKSize(maxWidth, 0);
                 await container.SetHtmlAsync(html, cssData).ConfigureAwait(false);
@@ -166,16 +168,18 @@ namespace TheArtOfDev.HtmlRenderer.SkiaSharp
         /// <param name="cssData">optional: the style to use for html rendering (default - use W3 default style)</param>
         /// <param name="stylesheetLoad">optional: can be used to overwrite stylesheet resolution logic</param>
         /// <param name="imageLoad">optional: can be used to overwrite image resolution logic</param>
+        /// <param name="renderError">optional: can be used to view render errors</param>
         /// <returns>the actual size of the rendered html</returns>
         public static async Task<SKSize> RenderAsync(SKCanvas canvas, string html, SKPoint location, SKSize maxSize, CssData cssData = null,
-            EventHandler<HtmlStylesheetLoadEventArgs> stylesheetLoad = null, EventHandler<HtmlImageLoadEventArgs> imageLoad = null)
+            EventHandler<HtmlStylesheetLoadEventArgs> stylesheetLoad = null, EventHandler<HtmlImageLoadEventArgs> imageLoad = null,
+            EventHandler<HtmlRenderErrorEventArgs> renderError = null)
         {
             ArgChecker.AssertArgNotNull(canvas, "canvas");
 
             if (string.IsNullOrEmpty(html))
                 return SKSize.Empty;
 
-            using (var container = CreateContainer(stylesheetLoad, imageLoad))
+            using (var container = CreateContainer(stylesheetLoad, imageLoad, renderError))
             {
                 container.Location = location;
                 container.MaxSize = maxSize;
@@ -261,11 +265,13 @@ namespace TheArtOfDev.HtmlRenderer.SkiaSharp
         /// <param name="cssData">optional: the style to use for html rendering (default - use W3 default style)</param>
         /// <param name="stylesheetLoad">optional: can be used to overwrite stylesheet resolution logic</param>
         /// <param name="imageLoad">optional: can be used to overwrite image resolution logic</param>
+        /// <param name="renderError">optional: can be used to view render errors</param>
         /// <returns>the generated image of the html</returns>
         public static async Task<SKImage> RenderToImageAsync(string html, SKSizeI minSize, SKSizeI maxSize, SKColor? backgroundColor = null, CssData cssData = null,
-            EventHandler<HtmlStylesheetLoadEventArgs> stylesheetLoad = null, EventHandler<HtmlImageLoadEventArgs> imageLoad = null)
+            EventHandler<HtmlStylesheetLoadEventArgs> stylesheetLoad = null, EventHandler<HtmlImageLoadEventArgs> imageLoad = null,
+            EventHandler<HtmlRenderErrorEventArgs> renderError = null)
         {
-            using (var container = CreateContainer(stylesheetLoad, imageLoad))
+            using (var container = CreateContainer(stylesheetLoad, imageLoad, renderError))
             {
                 var finalSize = minSize;
                 if (!string.IsNullOrEmpty(html))
@@ -290,13 +296,17 @@ namespace TheArtOfDev.HtmlRenderer.SkiaSharp
 
         #region Private methods
 
-        private static HtmlContainer CreateContainer(EventHandler<HtmlStylesheetLoadEventArgs> stylesheetLoad, EventHandler<HtmlImageLoadEventArgs> imageLoad)
+        private static HtmlContainer CreateContainer(EventHandler<HtmlStylesheetLoadEventArgs> stylesheetLoad,
+                                                     EventHandler<HtmlImageLoadEventArgs> imageLoad,
+                                                     EventHandler<HtmlRenderErrorEventArgs> renderError)
         {
             var container = new HtmlContainer();
             if (stylesheetLoad != null)
                 container.StylesheetLoad += stylesheetLoad;
             if (imageLoad != null)
                 container.ImageLoad += imageLoad;
+            if (renderError != null)
+                container.RenderError += renderError;
             return container;
         }
 
